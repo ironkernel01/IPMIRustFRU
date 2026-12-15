@@ -3,6 +3,7 @@
 | Document | PDF | Source |
 |---|---|---|
 | Product brief, license/pricing and command matrix | [PDF](ipmc_product_brief.pdf) | [Markdown](ipmc_product_brief.md) |
+| NUCLEO-F401RE usage guide: wiring, command line, update, support captures | [PDF](stm32f401_usage_guide.pdf) | [Markdown](stm32f401_usage_guide.md) |
 | Software specification and serial firmware reload | [PDF](ipmc_software_spec.pdf) | [Markdown](ipmc_software_spec.md) |
 | Executed test results | [PDF](ipmc_test_coverage.pdf) | [Markdown](ipmc_test_coverage.md) |
 

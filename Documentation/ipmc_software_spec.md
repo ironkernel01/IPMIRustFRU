@@ -1,26 +1,48 @@
+<style>
+  .markdown-body h1, .markdown-body h2 { color: #1381ee; border-bottom: 2px solid #1381ee; }
+  .markdown-body h3 { color: #242424; }
+  .markdown-body table th { background: #e8f2fd; }
+  .brief-band { background: #1381ee; color: #ffffff; padding: 10px 14px; margin: 6px 0 14px 0; font-size: 15px; }
+  .brief-cols { display: flex; gap: 18px; }
+  .brief-cols > div { flex: 1; }
+  .markdown-body table { font-size: 12px; }
+  .markdown-body table td, .markdown-body table th { padding: 4px 8px; }
+  .markdown-body { font-size: 11.5px; padding: 0; }
+  .markdown-body table { font-size: 10.5px; }
+  .markdown-body p { margin-bottom: 9px; }
+  .markdown-body h2 { font-size: 18px; margin-top: 16px; margin-bottom: 10px; }
+  .markdown-body h3 { font-size: 14px; margin-top: 14px; margin-bottom: 8px; }
+  .markdown-body h2, .markdown-body h3 { break-after: avoid; }
+  .markdown-body p { margin-bottom: 8px; } .markdown-body table td, .markdown-body table th { padding: 3px 8px; }
+  div[style*='page-break-after'] { display: none; } div[style*='page-break-after'] + table { break-before: page; }
+  .markdown-body h2 + ol + h2 + ol { columns: 2; }
+  .cmd td:first-child, .cmd td:nth-child(n+3) { white-space: nowrap; }
+</style>
+
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%;"><img src="pdf/ironkernel_logo.png" alt="IronKernel Embedded" style="width:231px; margin:0;"></td>
+<td style="text-align:right; border:none; padding:0; width:50%; vertical-align:bottom;"><strong>Public Software Specification</strong><br>Revision 12-15-2026</td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
 
-<div style="height: 8.2in; display: flex; flex-direction: column; justify-content: center; text-align: center;">
-<h1 style="border: none;">VITA 46.11 Tier-1 IPMC Software Specification</h1>
-<p style="font-size: 16px;">IPMIRustFRU: Rust IPMC firmware for the NUCLEO-F401RE, x86 emulator and bench tools</p>
-<p style="font-size: 16px;"><strong>Revision 11-21-2026</strong></p>
+<div style="height: 7.0in; display: flex; flex-direction: column; justify-content: center;">
+<h1 style="font-size:34px;">VITA 46.11 IPMC Software Specification</h1>
+<div class="brief-band">Rust IPMC firmware for the NUCLEO-F401RE, x86 emulator and bench tools.<br>
+Public Tier-1 source, with the command set of the commercial Tier-2/3 package.</div>
+<p style="font-size: 14px;">Architecture, interfaces, the complete Tier-1, Tier-2 and Tier-3 command tables, the FRU command line,
+the bootloader, firmware update and verification results.</p>
 </div>
 
 <div style="page-break-after: always;"></div>
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## Quick Start
 
@@ -80,23 +102,21 @@ the block drawings are the seven sheets of the `ipmc-software` drawing set
 4-1), sheet 2 request path (Figure 10-1), sheet 3 sensor data, FRU state and persistence (Figure
 10-2), sheet 4 build, test and bench setup (Figure 13-1), sheet 5 flash map and images (Figure 9-1),
 sheet 6 firmware update data path (Figure 16-1), sheet 7 payload processor integration (Figure 7-1).
-The Google Slides reference copies wait for the Drive folder (`Documentation/diagrams/drive-config.json` holds
-`folder_id` TBD); until it is set, the source and the rendered sheets are the drawing set.
 
 <div style="page-break-after: always;"></div>
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 1. Overview
 
 IPMIRustFRU is an Intelligent Platform Management Controller (IPMC) for a VPX plug-in module,
-written in Rust to ANSI/VITA 46.11-2022 Tier 1. It runs on an STM32F401RE (NUCLEO-F401RE board),
+written in Rust to ANSI/VITA 46.11-2022. The public source is the Tier-1 IPMC; the commercial Tier-2/3 package extends it. It runs on an STM32F401RE (NUCLEO-F401RE board),
 answers a Chassis Manager over the redundant Intelligent Platform Management Bus (IPMB-A and
 IPMB-B, I2C at 100 kHz; 400 kHz FAST-MODE at Tier-3), serves the FRU 0 inventory and the Device SDR repository, reports the
 seven mandatory VITA sensors and keeps Write FRU Data in on-chip flash across a reset. The same
@@ -148,11 +168,11 @@ captured live Chassis Manager disagree, the code follows the specification.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 2. System Context
 
@@ -169,8 +189,9 @@ captured live Chassis Manager disagree, the code follows the specification.
   (bus traits of the example external sensor drivers). Every version is an exact `=` requirement.
 - **Peers on the IPMB:** a Chassis Manager at 8-bit address 20h (`IPMB_CM_ADDR8`; the captured
   live Chassis Manager uses 10h). The IPMC answers at (40h + GA[4:0]) x 2: slot 1 is 82h.
-- **Bench:** an Aardvark I2C host adapter on IPMB-A with its pull-ups on, driven by python-ipmi
-  as the Chassis Manager; the ST-LINK USB port carries the console (COM4 on the current bench) and the drag-and-drop
+- **Bench:** an Aardvark I2C host adapter on IPMB-A with its pull-ups on, driven by python-ipmi,
+  emulates the Chassis Manager; an external Chassis Manager connects to IPMB-A and IPMB-B in its place
+  when one is available (usage guide, section 2.6); the ST-LINK USB port carries the console (COM4 on the current bench) and the drag-and-drop
   flash drive (`NOD_F401RE`); a USB-serial adapter (COM5) on PB6 and PB7 carries the application
   port (`tools/app-port/app_cli.py`).
 - **Normative documents:** ANSI/VITA 46.11-2022 (local, licensed, not in the repository),
@@ -194,11 +215,11 @@ captured live Chassis Manager disagree, the code follows the specification.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 3. Requirements
 
@@ -259,11 +280,11 @@ The spec-only suite in `tools/conformance/` (section 13) checks the IPMC against
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 4. Architecture
 
@@ -380,11 +401,11 @@ logic and the binaries; it is the only place the private Tier-2/3 extension ente
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### Build modes and the Tier-2/3 extension
 
@@ -461,20 +482,23 @@ first (`PowerOnRefused::DeactivationInProgress` in M6), then `power_on_allowed`
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 5. Build-Time Configuration
 
-`crates/ipmc-defs/src/defs.rs` is the single build configuration. It is plain Rust with no parse
+`crates/ipmc-defs/src/defs.rs` is the build configuration. The settings of the application port
+(`IPMC_APP_*`) are in `crates/ipmc-app/src/appdefs.rs`, beside the crate they configure, in the same
+format; `ipmc-defs` mounts that file, so the UART driver, the bootloader and the tools read it the same
+way and `ipmc-app` is not a dependency of the driver. Both files are plain Rust with no parse
 or generation step: one `pub const NAME: T = value;` item per tunable, each with a `///` comment
-that carries the rule beside it, in the order of the sections below. The file holds no `use`, no
+that carries the rule beside it, in the order of the sections below. They hold no `use`, no
 function, no macro and no check; a person changes a build by editing a value (and, for a choice,
 the variant of a small enum). Every crate reads a value as `ipmc_defs::NAME`; `lib.rs` re-exports
-the module (`pub use defs::*`).
+both modules (`pub use defs::*`, `pub use appdefs::*`).
 
 Each define has the type its consumers need:
 
@@ -486,7 +510,7 @@ Each define has the type its consumers need:
 | time, rate, frequency, other number | `u32` | `IPMB_I2C_HZ`, `IPMC_SENSOR_PERIOD_MS`, `IPMC_MANUFACTURER_ID` |
 | signed number | `i32` | the `IPMC_TEMP_*_C` thresholds and `IPMC_SIM_TEMP_C` |
 | text | `&str` | `IPMC_FW_NAME`, the FRU strings, the SDR ID strings; six FRU strings have `_T1`, `_T2`, `_T3` variants that `IPMC_TIER` selects |
-| choice between alternatives | enum | `MasterMode`, `IpmbCompliance`, `StrapSource`, `Source`, `TraceLevel` |
+| choice between alternatives | enum | `Duplex`, `MasterMode`, `IpmbCompliance`, `StrapSource`, `Source`, `TraceLevel` |
 
 A define that names an earlier one is an expression of it (`pub const B: usize = A;`). Because
 the types state each define's kind, a wrong type or a value outside its type fails to compile at the
@@ -496,7 +520,7 @@ FRU-string, SDR-name and rail guard macros) that tie values to their rules (for 
 `IPMB_STRETCH_TIMEOUT_US` at most 3000, the T8 limit; `IPMC_FRU_SIZE` a multiple of 8; every FRU
 string at most 63 bytes); a failed guard stops the build and names the define. The Python bench
 tools read the values they share with the IPMC (`IPMC_EMU_PORT`, `IPMC_APP_UART_BAUD`,
-`IPMC_APP_LINE_MAX`, `IPMC_CONSOLE_BAUD`) through `tools/defs.py`, the one reader of the file
+`IPMC_APP_LINE_MAX`, `IPMC_CONSOLE_BAUD`) through `tools/defs.py`, the one reader of the two files
 outside the Rust build.
 
 Prefixes: `IPMB_` for bus values, `IPMC_` for controller and application values. The tables
@@ -588,10 +612,12 @@ decision 24).
 | `IPMC_UART_TX_BUF` | 4096 | console transmit ring, bytes, a power of two; 4096 bytes are 356 ms at 115200 baud |
 | `IPMC_APP_UART_ENABLE` | `true` | the application port APP_UART (USART1) runs; false leaves USART1 off and parks its pins |
 | `IPMC_APP_UART_BAUD` | 115200 | application port baud rate, 8N1 |
-| `IPMC_APP_UART_FLOW` | `false` | true = RTS/CTS hardware handshake on PA12/PA11; false = TX and RX only, and PA11/PA12 stay unclaimed |
+| `IPMC_APP_DUPLEX` | `Duplex::Half` | `Half`: the application port does not listen while it sends and echoes the whole request line when it ends; `Full`: it listens all the time and echoes each byte (section 7.6). The console and the bootloader are full duplex whatever it says |
+| `IPMC_APP_UART_FLOW` | `false` | needs `IPMC_APP_DUPLEX` `Full` (a guard stops the build otherwise: half duplex switches the receiver off, and RTS with it); true = RTS/CTS hardware handshake on PA12/PA11; false = TX and RX only, and PA11/PA12 stay unclaimed |
 | `IPMC_APP_UART_RX_BUF`, `IPMC_APP_UART_TX_BUF` | 256, 1024 | application port rings, bytes, powers of two; the receive ring holds at least one line (`IPMC_APP_LINE_MAX` + 2), the transmit ring (512 at least) takes the output in pieces: the output buffer drains into it across main-loop passes (`drain`) and no guard ties the ring to `ANSWER_MAX`; the ring holds `IPMC_APP_UART_TX_BUF` - 1 bytes at once |
 | `IPMC_APP_LINE_MAX` | 128 | longest application port request line, bytes (16..=`IPMC_APP_UART_RX_BUF` - 3) |
 | `IPMC_APP_BYTES_PER_POLL` | 32 | most application port bytes one main-loop pass takes |
+| `TAG_MAX`, `QUOTE_MAX`, `SENTENCE_MAX`, `CODE_MAX`, `FIELD_TEXT_MAX`, `PROTOCOL_VERSION` | 8, 32, 96, 24, 63, 2 | application port protocol limits: letters or digits of a tag, quoted request bytes, sentence and code of an `ERROR` line, longest field text the answer buffer is sized for, and the protocol number of the banner and `INFO` (`appdefs.rs`) |
 | `IPMC_APP_PROMPT` | `APP> ` | application port prompt, printed after the banner and after every answer and in front of the echo of every request; 1..=16 printable ASCII bytes, the last a space (`tools/app-port/app_cli.py` reads it through `tools/defs.py`) |
 | `IPMC_BOOT_PROMPT` | `BOOT> ` | bootloader command-mode prompt (Phase 12); same rules as `IPMC_APP_PROMPT` |
 | `IPMC_BOOT_COUNTDOWN_BENCH`, `IPMC_BOOT_COUNTDOWN_FIELD` | 3, 0 | seconds a valid runtime image waits for `WAKEUP` on CLI or APP before it starts (0..=30); `IPMC_BOOT_COUNTDOWN` (in `ipmc-defs/src/lib.rs`) selects the field value in a `gen.ps1 build -Field` image (`cfg(ipmc_field)`); each second delays the first IPMB answer after a reset by one second; 0 compiles no countdown (section 15.3) |
@@ -642,11 +668,11 @@ Pin assignments are not in `defs.rs`: they live in the owning board-support modu
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 6. Module Descriptions
 
@@ -1162,12 +1188,17 @@ Main functions of the runtime binary and the library:
 | `drivers/i2c_bitbang.rs`, `drivers/ipmb_master.rs`, `drivers/ipmb_common.rs` | `BitbangMaster::new`, `IpmbMaster::write`, `write_retrying`, `wait_bus_free`, `wait_for`, `Deadline` | one master write on open-drain GPIO or the I2C peripheral, with the bus-free wait and the arbitration retries inside the T2 + T1 budget |
 | `drivers/flash.rs` | `Flash::new` (the `FlashLog` implementation) | the FRU store driver over `FlashRegs`, sector 2 only |
 | `bsp/flash_regs.rs` | `FlashRegs::erase_sector`, `program_words`, `program_bytes`, `read`; `read_flash` | the one owner of the FLASH registers; refuses sectors 0 and 1 and addresses below `0x0800_8000`, and refuses erase and program while NVMRO is asserted |
-| `bsp/uart.rs` | `init`, `stop`, `getc`, `write`, `write_all_wait`, `flush`, `discard_rx`, `count_line_dropped`, `counters` | the one UART driver of both ports |
+| `bsp/uart.rs` | `init`, `stop`, `duplex`, `getc`, `write`, `write_all_wait`, `flush`, `discard_rx`, `count_line_dropped`, `counters` | the one UART driver of both ports |
 | `bsp/clock.rs`, `bsp/systick.rs`, `bsp/cycles.rs`, `bsp/led.rs` | `clock::init`, `restore_reset_state`; `systick::millis`, `catch_up`; `cycles::now`; `led::activity`, `set_blink_chz`, `set_fault` | the clock tree, the millisecond time, the DWT counter, LD2 |
 | `bsp/reset_cause.rs`, `bsp/boot_request.rs`, `bsp/ga.rs` | `read`, `take`, `system_reset`; `boot_request::read`, `write`, `clear`; `ga::init`, `read_raw`, `nvmro_asserted`, `bootloader_pin_high` | the reset cause and the words kept across a software reset, the boot request words, the strap, NVMRO and BOOTLOADER pins |
 
 The UART driver (`bsp/uart.rs`) runs one code path for both ports; a `Port` value selects the
-peripheral, the pins, the ring sizes and the baud rate. Each port has a receive and a transmit
+peripheral, the pins, the ring sizes and the baud rate, and `init` takes the `Duplex` mode. In half
+duplex the same path adds two steps: before the first byte goes out the driver switches the receiver
+off (RE), drops what the data register and the receive ring hold and enables the end-of-transmission
+interrupt (TCIE); when the ring is empty and the last byte has left the shift register (TC), `service`
+switches the receiver on again. A full-duplex port never sets TCIE. `SerialPort::duplex` reports the
+mode to the code above, with `Full` as the trait's default. Each port has a receive and a transmit
 `ByteRing`. One interrupt body (`service`) moves a received byte into the receive ring and sends
 the next byte of the transmit ring; the main loop reads with `getc` and writes with `write`, which
 copies as much as the ring takes and never waits. `ConsoleText::print` (`ipmc-runtime`, the `out!` macro) writes a whole
@@ -1270,7 +1301,8 @@ are 0.
 ### 6.8 `ipmc-app`: application port protocol
 
 `crates/ipmc-app/src/` (`lib.rs`, `commands.rs`, `engine.rs`, `host.rs`, `line.rs`, `tests.rs`; the
-module comment of `lib.rs` is the protocol description and the recipe for a new command)
+module comment of `lib.rs` is the protocol description and the recipe for a new command; `appdefs.rs`
+holds every setting, with the reasons for the half-duplex default)
 
 The crate is `no_std` and `forbid(unsafe_code)`; it never touches hardware, and it does not depend
 on `ipmc-menu`. It is a reference crate for a customer application (PLAN decision 27) and may repeat
@@ -1280,9 +1312,10 @@ wires a payload processor to it. A byte travels
 
 | File | Holds |
 |---|---|
-| `line.rs` | `LineEditor<N>` collects bytes into lines: it echoes printable bytes, erases with BS SP BS on backspace (08h, 7Fh), ends a line at CR, LF or CR LF (one line end), reports an empty line, a line longer than `N`, a byte that is not printable ASCII and lost bytes (`damage`) once, at the line end, and drops the bytes; `AnswerBuf<N>`, the fixed buffer the echo, the answer and the prompt are formatted into |
+| `appdefs.rs` | the settings of the port (section 5), the file to edit first |
+| `line.rs` | `LineEditor<N>` collects bytes into lines: it erases on backspace (08h, 7Fh) and writes the full-duplex echo (printable bytes, BS SP BS for an erase), ends a line at CR, LF or CR LF (one line end), reports an empty line, a line longer than `N`, a byte that is not printable ASCII and lost bytes (`damage`) once, at the line end, and drops the bytes; `AnswerBuf<N>`, the fixed buffer the echo, the answer and the prompt are formatted into |
 | `engine.rs` | the command engine, in the style of the MenuBuilder menu: `Row` (syntax string, one sentence of help, handler), `Syntax::parse` and `check_table` (the table rules), `find` (case-insensitive whole keywords, the longest keyword sequence wins, the match is a value, not a return code), `Args` (the parameters of a row), `Fail` (code and sentence of an `ERROR` line), `write_help` (the aligned table), `run` (the tag, the row, the handler, the final line; a final line or error line that does not fit the buffer rolls the answer back to its start and answers `ANSWER_TOO_LONG`), `Quoted` (a request quoted in a sentence: at most `QUOTE_MAX` = 32 bytes, then `...`), `MAX_PARAMS` (the largest parameter count of any row of `COMMANDS`, computed at compile time), `final_line` (the parsing rule of the payload CPU) |
-| `commands.rs` | `COMMANDS`, one `Row` per command; the handlers; `banner`; `respond` (answers what the editor returned, including the `LINE_TOO_LONG`, `BAD_CHAR` and `LINE_DAMAGED` answers for a line that cannot run, and ends every answer with the prompt); `ANSWER_MAX` (the answer buffer size, computed from the table and the field lengths, see section 7.6); `serve` (one received byte: its echo, and at a line end the answer) |
+| `commands.rs` | `COMMANDS`, one `Row` per command; the handlers; `banner`; `respond` (answers what the editor returned, including the `LINE_TOO_LONG`, `BAD_CHAR` and `LINE_DAMAGED` answers for a line that cannot run, and ends every answer with the prompt); `ANSWER_MAX` (the answer buffer size, computed from the table and the field lengths, see section 7.6); `serve` (one received byte: at a line end the answer, and the echo: each byte in full duplex, the whole line at its end in half duplex) |
 | `host.rs` | the `AppHost` trait, the one door to the board: `version`, `status`, `fru_state`, `unit_field`, `set_unit_field`, `ipmi`, `command_name`, `save_state`, `request_bootloader`; and the plain types it passes (`Status`, `SaveState`, `AppError`, `IpmiData`) |
 | `tests.rs` | `REQUEST_TABLE`, one row per request line with the answer the test host must produce; `HELP_TABLE`, the exact help text; the engine, editor and session tests; the test host (`FakeHost`) is an `AppHost` over a plain `FruStore` |
 
@@ -1318,11 +1351,11 @@ firmware glue in section 15.7); the image header, the digest and the update proc
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 7. Interfaces
 
@@ -1358,16 +1391,16 @@ Device ID (`Documentation/ipmi_commands.md`, section 1, is generated from the ta
 |---|---|---|---|---|---|
 | 06h | 01h | Get Device ID | none | 15 bytes from `DEVICE_IDENTITY` | also the broadcast form |
 | 06h | 04h | Get Self Test Results | none | 55h 00h, or 57h and failure bits | |
-| 04h | 20h | Get Device SDR Info | none or operation | count, flags 01h | 07h sensors, or 08h records with bit 0 set; 08h sensors and 09h records at Tier-3 |
+| 04h | 20h | Get Device SDR Info | none or operation | count, flags 01h | 0Dh sensors, or 0Eh records with bit 0 set; 0Eh sensors and 0Fh records at Tier-3 (the analog sensors included) |
 | 04h | 21h | Get Device SDR | reservation, record ID, offset, count | next ID, bytes | C5h for a non-zero offset without the current reservation; CBh no record; C9h range; CAh too large |
 | 04h | 22h | Reserve Device SDR Repository | none | reservation ID | each call returns a new non-zero ID |
-| 04h | 2Dh | Get Sensor Reading | sensor number | reading, status, state | CBh for a number above 6 (above 7 at Tier-3, section 9.3) |
+| 04h | 2Dh | Get Sensor Reading | sensor number | reading, status, state | CBh for a number without a sensor: 7 at Tier-1 and Tier-2, and every number above 0Dh (section 9.3) |
 | 0Ah | 10h | Get FRU Inventory Area Info | FRU ID | 00h 02h 00h | 512 bytes, byte access |
 | 0Ah | 11h | Read FRU Data | FRU ID, offset, count | count, bytes | C9h count 0 or range; CAh too large for one frame |
 | 0Ah | 12h | Write FRU Data | FRU ID, offset, bytes | count written | 80h while NVMRO is asserted; reruns the self test; saved to flash after the quiet time |
 | 2Ch | 00h | Get VSO Capabilities | VSO | 03h, 00h, IPMB capabilities, 00h, 22h, 00h, 00h | IPMB capabilities 00h (one interface) or 01h (two), 100 kHz; 10h or 11h at Tier-3, 400 kHz (section 9.6) |
 | 2Ch | 09h | Set IPMB State | VSO, A state, B state, optional speed | 03h | CCh for an unsupported link ID, speed, unfitted bus or both buses isolated (section 10.7) |
-| 2Ch | 0Dh | Get Device Locator Record ID | VSO, FRU ID | 03h 07h 00h | record 0008h (03h 08h 00h) at Tier-3 |
+| 2Ch | 0Dh | Get Device Locator Record ID | VSO, FRU ID | 03h 0Dh 00h | record 000Eh (03h 0Eh 00h) at Tier-3 |
 | 2Ch | 40h | Get FRU Address Info | VSO, then none, FRU ID, or FRU ID, key type, site, site type | 03h, HW address, IPMB address, FFh, 00h, site, 00h | CCh key type other than 03h; D3h another site |
 
 Common completion codes: C1h unknown command (and every Tier-1 not-applicable command), C2h a
@@ -1378,6 +1411,54 @@ byte first; a Get Device SDR count of FFh reads the rest of the record; a Set IP
 speed in bits 1:0 and the IPMB-B speed in bits 3:2: 00b is 100 kHz and 01b is 400 kHz at Tier-3
 on a fitted bus; every other value, a non-zero bits 7:4 and 400 kHz below Tier-3 answer CCh with
 no change (section 10.7).
+
+#### All implemented commands by Tier
+
+This table lists every IPMI and VSO command the firmware answers or sends. Each Tier includes the one below it:
+a Tier-3 build answers every Tier-1 and Tier-2 command. M is mandatory, O optional and NA not applicable in VITA
+46.11; a conditional entry reads O/M. `yes` is answered, `sent` is an outbound message and `C1h` is the
+"invalid command" answer. The full VITA catalog, with the commands that are not implemented, is in the
+[product brief](ipmc_product_brief.md).
+
+| NetFn/Cmd | Command | VITA T1 | VITA T2 | VITA T3 | Tier-1 build | Tier-2 build | Tier-3 build |
+|---|---|---|---|---|---|---|---|
+| 06h/01h | Get Device ID | M | M | M | yes | yes | yes |
+| 06h/02h | Cold Reset | O | M | M | C1h | yes | yes |
+| 06h/03h | Warm Reset | O | O | M | C1h | C1h | yes |
+| 06h/04h | Get Self Test Results | M | M | M | yes | yes | yes |
+| 06h/01h | Broadcast "Get Device ID" | M | M | M | yes | yes | yes |
+| 06h/2Fh | Get BMC Global Enables | O | O | M | C1h | C1h | yes |
+| 04h/00h | Set Event Receiver | NA | M | M | C1h | yes | yes |
+| 04h/01h | Get Event Receiver | NA | M | M | C1h | yes | yes |
+| 04h/02h | Platform Event (a.k.a "Event Message") | NA | M | M | C1h | sent | sent |
+| 04h/20h | Get Device SDR Info | M | M | M | yes | yes | yes |
+| 04h/21h | Get Device SDR | M | M | M | yes | yes | yes |
+| 04h/22h | Reserve Device SDR Repository | M | M | M | yes | yes | yes |
+| 04h/28h | Set Sensor Event Enable | NA | O | M | C1h | C1h | yes |
+| 04h/29h | Get Sensor Event Enable | NA | O | M | C1h | C1h | yes |
+| 04h/2Dh | Get Sensor Reading | M | M | M | yes | yes | yes |
+| 0Ah/10h | Get FRU Inventory Area Info | M | M | M | yes | yes | yes |
+| 0Ah/11h | Read FRU Data | M | M | M | yes | yes | yes |
+| 0Ah/12h | Write FRU Data | M | M | M | yes | yes | yes |
+| 0Ah/40h | Get SEL Info | O | O | M | C1h | C1h | yes |
+| 0Ah/42h | Reserve SEL | O | O | M | C1h | C1h | yes |
+| 0Ah/43h | Get SEL Entry | O | O | M | C1h | C1h | yes |
+| 0Ah/47h | Clear SEL | O | O | M | C1h | C1h | yes |
+| 0Ah/48h | Get SEL Time | O | O | M | C1h | C1h | yes |
+| 0Ah/49h | Set SEL Time | O | O | M | C1h | C1h | yes |
+| 2Ch/00h | Get VSO Capabilities | M | M | M | yes | yes | yes |
+| 2Ch/04h | FRU Control | O | O | O/M | C1h | C1h | yes |
+| 2Ch/09h | Set IPMB State | M | M | M | yes | yes | yes |
+| 2Ch/0Ah | Set FRU State Policy Bits | O/M | O/M | M | C1h | C1h | yes |
+| 2Ch/0Bh | Get FRU State Policy Bits | O/M | O/M | M | C1h | C1h | yes |
+| 2Ch/0Ch | Set FRU Activation | O | O | M | C1h | C1h | yes |
+| 2Ch/0Dh | Get Device Locator Record ID | M | M | M | yes | yes | yes |
+| 2Ch/1Eh | FRU Control Capabilities | O/M | M | M | C1h | yes | yes |
+| 2Ch/40h | Get FRU Address Info | M | M | M | yes | yes | yes |
+| 2Ch/44h | Get Mandatory Sensor Numbers | O | O/M | M | C1h | C1h | yes |
+| 2Ch/45h | Get FRU Hash | O | O | M | C1h | C1h | yes |
+| 2Ch/46h | Get Payload Mode Capabilities | O | O | M | C1h | C1h | yes |
+| 2Ch/47h | Set Payload Mode | O | O | M | C1h | C1h | yes |
 
 #### Commands VITA 46.11 requires above Tier 1
 
@@ -1547,53 +1628,65 @@ tokens. A syntax token in `[ ]` is required, in `{ }` optional, and a last `{NAM
 remaining word; `crates/ipmc-menu/MenuDocumentation.md` has the command reference with the help
 text of every command.
 
-The command tree is the set of tables in `ipmc-runtime/src/console.rs`: the two top-level aliases and eight groups. The
-table below is generated from those tables (the FRU rows `SET` and `RESTORE` exist with
-`IPMC_FRU_CONSOLE_WRITE` true).
+#### Full FRU command-line table
 
-| Group | Syntax | Help text |
-|---|---|---|
-| (top level) | `STATUS` | Alias of SYS STATUS |
-| (top level) | `RESET` | Alias of SYS RESET |
-| `SYS` | `STATUS` | Uptime, clocks, geographic address, LED, last reset cause |
-|  | `RESET` | System reset |
-|  | `VERSION` | Firmware and core library versions |
-| `LED` | `ON` | LD2 on |
-|  | `OFF` | LD2 off |
-|  | `BLINK [HZ]` | LD2 blink at the given rate in Hz; the limits print with LED STATUS |
-|  | `AUTO` | LD2 back to the heartbeat / IPMB activity pattern |
-|  | `STATUS` | LD2 mode, rate and the accepted blink rate limits |
-| `IPMB` | `ADDR` | Geographic address, IPMB address, parity and NVMRO with their sources |
-|  | `STATS` | Per-bus receive, error, transmit, resend and replay counters |
-|  | `STATE` | Per-bus fitted, mode and enable state, the transmit policy and the link sensor bytes |
-| `SENSORS` | `SHOW` | Rails, die temperature, inputs, power state, FRU state, Tier-1 readings and their data bytes |
-|  | `SDR` | The Device SDR records: sensor number, type, event/reading type, ID string |
-|  | `TRACE {LEVEL}` | Sensor trace level OFF, EVENTS (changes) or ALL (changes and samples) |
-| `POWER` | `ON` | Assert PWR_EN and wait for PGOOD |
-|  | `OFF` | Release PWR_EN and clear a latched fault |
-|  | `CLEAR` | Clear a latched power fault |
-|  | `STATUS` | Power state, PWR_EN, latched fault |
-| `SIM` | `RAIL {N} {MV}` | Simulated rail N (0 = VDDA) in millivolts; no argument lists them |
-|  | `TEMP {DC}` | Simulated die temperature in tenths of a degree C |
-|  | `FAULT {NAME} {STATE}` | Assert (ON) or clear (OFF) a simulated input; no argument lists them |
-|  | `SHOW` | Source of every group and the simulated values |
-| `FRU` | `SHOW` | FRU image decoded: common header, board and product areas, checksums |
-|  | `DUMP {OFFSET} {COUNT}` | Hex dump of the FRU image; default offset 0 and the rest of the area |
-|  | `STORE` | Flash log state: records, newest sequence, free bytes, pending write, next erase |
-|  | `FIELDS` | Every FRU field with its maximum length and its current value |
-|  | `GET [FIELD]` | Current value of one FRU field; FRU FIELDS lists the names |
-|  | `SET [FIELD] {VALUE...}` | Write a FRU field (no value clears a text field or the date; MFG_DATE takes YYYY-MM-DD HH:MM); saved to flash after the save delay; refused while NVMRO is asserted |
-|  | `RESTORE` | Save the built FRU image as a new log record and put it back; refused while NVMRO is asserted |
-| `DEBUG` | `STATUS` | Debug switches, capture log use, event receiver, duplicate cache |
-|  | `LOG {STATE}` | Capture log ON or OFF; no argument shows its state |
-|  | `DUMP {FORMAT}` | Print the capture log: CSV (default) or TRACE; any key stops it |
-|  | `CLEAR` | Empty the capture log |
-|  | `TRACE {WHAT} {STATE}` | Console trace: IPMI (request, link and event lines) or I2C (one line per frame), ON or OFF |
-|  | `EVENTS {STATE}` | Event messages ON (receiver 20h) or OFF (receiver FFh) |
-|  | `IPMI [NETFN] [CMD] {DATA...}` | Run one IPMI request locally, as from 20h; nothing goes on the bus |
-|  | `INJECT [BUS] {BYTES...}` | Hand a whole IPMB frame to the link as if received on bus A or B |
-|  | `CACHE {ACTION}` | Duplicate cache: no argument shows the entries, CLEAR empties it |
-|  | `BOOTLOADER {CONFIRM}` | Restart into the bootloader; CONFIRM needed while payload power is on |
+The command tree is the set of tables in `ipmc-runtime/src/console.rs`: the top-level aliases and eight groups.
+The tree is the same in a Tier-1, Tier-2 and Tier-3 build; only the events command depends on the Tier. The help
+texts below are the output of `HELP` on a live Tier-3 board. `FRU SET` and `FRU RESTORE` exist with
+`IPMC_FRU_CONSOLE_WRITE` true.
+
+| Command | What it does | Notes | T1 | T2 | T3 |
+|---|---|---|---|---|---|
+| `HELP, ?` | List the commands of the current level |  | yes | yes | yes |
+| `UP, ..` | Leave the group |  | yes | yes | yes |
+| `[GROUP]` | Enter a group; `SYS`, `LED`, `IPMB`, `SENSORS`, `POWER`, `SIM`, `FRU`, `DEBUG` | the prompt becomes `CLI/sys> ` | yes | yes | yes |
+| `STATUS` | Alias of `SYS STATUS` |  | yes | yes | yes |
+| `RESET` | Alias of `SYS RESET` |  | yes | yes | yes |
+| `SYS STATUS` | Uptime, clocks, geographic address, LED, last reset cause |  | yes | yes | yes |
+| `SYS RESET` | System reset | prints `Resetting`; the bootloader runs, then the runtime | yes | yes | yes |
+| `SYS VERSION` | Firmware and core library versions |  | yes | yes | yes |
+| `LED ON` | LD2 on |  | yes | yes | yes |
+| `LED OFF` | LD2 off |  | yes | yes | yes |
+| `LED BLINK [HZ]` | LD2 blink at the given rate in Hz; the limits print with LED STATUS | 0.01 to 50 Hz | yes | yes | yes |
+| `LED AUTO` | LD2 back to the heartbeat / IPMB activity pattern |  | yes | yes | yes |
+| `LED STATUS` | LD2 mode, rate and the accepted blink rate limits |  | yes | yes | yes |
+| `IPMB ADDR` | Geographic address, IPMB address, parity and NVMRO with their sources |  | yes | yes | yes |
+| `IPMB STATS` | Per-bus receive, error, transmit, resend and replay counters |  | yes | yes | yes |
+| `IPMB STATE` | Per-bus fitted, mode and enable state, the transmit policy and the link sensor bytes |  | yes | yes | yes |
+| `SENSORS SHOW` | Rails, die temperature, inputs, power state, FRU state, Tier-1 readings and their data bytes |  | yes | yes | yes |
+| `SENSORS SDR` | The Device SDR records: sensor number, type, event/reading type, ID string |  | yes | yes | yes |
+| `SENSORS TRACE {LEVEL}` | Sensor trace level OFF, EVENTS (changes) or ALL (changes and samples) |  | yes | yes | yes |
+| `POWER ON` | Assert PWR_EN and wait for PGOOD | refused in M6 and while the activation lock is set | yes | yes | yes |
+| `POWER OFF` | Release PWR_EN and clear a latched fault | the FRU goes M4, M6, then M1 once PGOOD is low | yes | yes | yes |
+| `POWER CLEAR` | Clear a latched power fault |  | yes | yes | yes |
+| `POWER STATUS` | Power state, PWR_EN, latched fault |  | yes | yes | yes |
+| `SIM RAIL {N} {MV}` | Simulated rail N (0 = VDDA) in millivolts; no argument lists them |  | yes | yes | yes |
+| `SIM TEMP {DC}` | Simulated die temperature in tenths of a degree C | acts only when the die temperature source is the simulator | yes | yes | yes |
+| `SIM FAULT {NAME} {STATE}` | Assert (ON) or clear (OFF) a simulated input; no argument lists them | names: PGOOD, FAULT_N, OVERTEMP_N, PAYLOAD_RESET_N; acts only when the fault source is the simulator | yes | yes | yes |
+| `SIM SHOW` | Source of every group and the simulated values |  | yes | yes | yes |
+| `FRU SHOW` | FRU image decoded: common header, board and product areas, checksums |  | yes | yes | yes |
+| `FRU DUMP {OFFSET} {COUNT}` | Hex dump of the FRU image; default offset 0 and the rest of the area |  | yes | yes | yes |
+| `FRU STORE` | Flash log state: records, newest sequence, free bytes, pending write, next erase |  | yes | yes | yes |
+| `FRU FIELDS` | Every FRU field with its maximum length and its current value |  | yes | yes | yes |
+| `FRU GET [FIELD]` | Current value of one FRU field; FRU FIELDS lists the names | `FRU GET BOARD_SERIAL` | yes | yes | yes |
+| `FRU SET [FIELD] {VALUE...}` | Write a FRU field (no value clears a text field or the date; MFG_DATE takes YYYY-MM-DD HH:MM); saved to flash after the save delay; refused while NVMRO is asserted | `FRU SET BOARD_SERIAL DEMO-000123` | yes | yes | yes |
+| `FRU RESTORE` | Save the built FRU image as a new log record and put it back; refused while NVMRO is asserted |  | yes | yes | yes |
+| `DEBUG STATUS` | Debug switches, capture log use, event receiver, duplicate cache |  | yes | yes | yes |
+| `DEBUG LOG {STATE}` | Capture log ON or OFF; no argument shows its state | on at start-up | yes | yes | yes |
+| `DEBUG DUMP {FORMAT}` | Print the capture log: CSV (default) or TRACE; any key stops it | ends with `# end of capture` | yes | yes | yes |
+| `DEBUG CLEAR` | Empty the capture log |  | yes | yes | yes |
+| `DEBUG TRACE {WHAT} {STATE}` | Console trace: IPMI (request, link and event lines) or I2C (one line per frame), ON or OFF |  | yes | yes | yes |
+| `DEBUG EVENTS {STATE}` | Event messages ON (receiver 20h) or OFF (receiver FFh) | Tier-1 has no events | no effect | yes | yes |
+| `DEBUG IPMI [NETFN] [CMD] {DATA...}` | Run one IPMI request locally, as from 20h; nothing goes on the bus |  | yes | yes | yes |
+| `DEBUG INJECT [BUS] {BYTES...}` | Hand a whole IPMB frame to the link as if received on bus A or B |  | yes | yes | yes |
+| `DEBUG CACHE {ACTION}` | Duplicate cache: no argument shows the entries, CLEAR empties it |  | yes | yes | yes |
+| `DEBUG BOOTLOADER {CONFIRM}` | Restart into the bootloader; CONFIRM needed while payload power is on |  | yes | yes | yes |
+| `DEBUG WATCHDOG {TEST} {CONFIRM}` | Watchdog state; HANG or PANIC with CONFIRM tests the reset |  | yes | yes | yes |
+
+The Tier-2 and Tier-3 functions are IPMI commands, not separate console commands. The console reaches any of them
+with `DEBUG IPMI [NETFN] [CMD] {DATA...}`, for example `DEBUG IPMI 0A 40` for Get SEL Info on a Tier-3 build. The
+bootloader has its own short command table (section 15). A walk-through with terminal pictures is in the
+[usage guide](stm32f401_usage_guide.md).
 
 `FRU FIELDS` lists the thirteen fields with the longest value of each and the value now stored, one
 line each (`BOARD_SERIAL     max 24  IK-T1-000001`); `FRU GET [FIELD]` prints one. `FRU SET [FIELD]
@@ -1625,7 +1718,7 @@ define when the ring is too small:
 | `FRU SHOW` | the fixed lines (`SHOW_FIXED` 640), at most `SHOW_FIELDS_MAX` = 12 field rows per area (85 bytes each) and at most `SHOW_RECORDS_MAX` MultiRecord rows (205 bytes each) behind 256 bytes of slack; what is left is one line each (`... <n> more fields (FRU DUMP shows the bytes)`, `... <n> more MultiRecord records (FRU DUMP shows the bytes)`) | (4095 - 640 - 2 x 12 x 85 - 256) / 205 = 5 records |
 | `FRU DUMP` | `DUMP_BYTES_MAX` bytes in whole lines (55 bytes per 16-byte line); a longer range ends in `... <n> more bytes (FRU DUMP <offset> <count> shows them)` | (4095 - 256) / 55 = 69 lines = 1104 bytes |
 | `FRU FIELDS` | 13 rows of at most 90 bytes (`FIELDS_ROW`), checked at compile time | 1170 bytes |
-| `SENSORS SDR` | the header line and at most `RECORD_COUNT_MAX` (9) records of at most 128 bytes (`SDR_ROW`), checked at compile time | 1248 bytes |
+| `SENSORS SDR` | the header line and at most `RECORD_COUNT_MAX` (15) records of at most 128 bytes (`SDR_ROW`), checked at compile time | 2016 bytes |
 | `DEBUG CACHE` | at most `CACHE_ROWS_MAX` rows of 128 bytes (`CACHE_ROW`), then `... <n> more entries`; the cache holds up to 64 entries that the bus filled | (4095 - 256) / 128 = 29 rows |
 | `HELP` of the root and of every group | `help_worst` in `ipmc-runtime` `console.rs` adds the rows of the longest listing, checked at compile time (`Console::HELP_FITS`) | the longest listing |
 | `DEBUG DUMP` | not bound: a paced job (`DumpJob`) that prints rows while the ring has room for the longest one | |
@@ -1648,7 +1741,7 @@ The banner after reset prints the firmware and core versions, the `Image:` line 
 length and the first 16 digits of the SHA-256 that the image header in flash holds, section 9.1;
 `SYS VERSION` prints the same two lines), build profile, reset cause,
 clocks, geographic address with its source, IPMB address, the application port line (`App port:
-USART1 115200 8N1, RTS/CTS off`, or `App port:     off`), the `BOOTLOADER pin:` line and the
+USART1 115200 8N1, half duplex, RTS/CTS off`, or `App port:     off`), the `BOOTLOADER pin:` line and the
 self-test result (`Self test:    55h 00h (passed)`). With `IPMC_EVENTS_AT_BOOT` false in a build that
 sends events, the line `Events: off from start-up` follows. `SYS STATUS` adds the failure counters
 of both UARTs (receive overflow, transmit timeout, overrun, trace lines dropped, free transmit
@@ -1697,7 +1790,7 @@ owning module and that table together.
 
 The application port connects the payload CPU on the same board to the IPMC over APP_UART
 (USART1, PB6 TX, PB7 RX, `IPMC_APP_UART_BAUD` 115200, 8N1; RTS/CTS on PA12/PA11 with
-`IPMC_APP_UART_FLOW` true). There is one mode: the output is text a person reads at a terminal and a
+`IPMC_APP_UART_FLOW` true). The output is text a person reads at a terminal and a
 payload CPU splits with three rules. `PROTOCOL` is 2 (`PROTOCOL_VERSION`); a change that breaks an
 existing request or answer raises it, a new command does not.
 
@@ -1706,12 +1799,14 @@ existing request or answer raises it, a new command does not.
 - After reset the IPMC prints the banner, one line, and the prompt `APP> `:
   `IPMC application port, <firmware name> v<version>, Tier <n>, protocol <n>. Type HELP or ?.`
   The banner is not an answer, so it has no final line. The prompt comes again after every answer.
-- The IPMC echoes every printable byte it receives. Backspace (08h or 7Fh) erases the last
-  character and is answered BS SP BS; with nothing typed it does nothing.
+- The IPMC echoes the request: in half duplex the whole line when it ends, in full duplex each
+  printable byte as it arrives. Backspace (08h or 7Fh) erases the last character; full duplex answers
+  it BS SP BS, half duplex echoes the corrected line. With nothing typed it does nothing.
 - A line ends at CR, LF or CR LF (one line end: no empty second line; two alike, CR CR, are two).
   It is at most `IPMC_APP_LINE_MAX` (128) bytes. An empty line prints only the prompt again. A
   line that is too long ends in `ERROR LINE_TOO_LONG: ...`; a byte other than printable ASCII
-  (20h..7Eh) or a tab, in `ERROR BAD_CHAR: ...`; the bytes past the limit are not echoed.
+  (20h..7Eh) or a tab, in `ERROR BAD_CHAR: ...`; the bytes past the limit are not echoed, and in half duplex a line that
+  cannot run echoes only its line end.
 - Commands and keywords are not case sensitive.
 
 #### The answer
@@ -1736,22 +1831,41 @@ Every request line gets zero or more data lines and exactly one final line:
 
 #### Parsing rule for a payload CPU
 
-A payload sends the next request after the final line of the previous answer and matches an answer
-to its request by the tag. The port takes no new byte while an answer drains, so bytes sent early
-wait in the 256-byte receive ring (`IPMC_APP_UART_RX_BUF`); the limit is that ring filling while a
-long answer drains, after which bytes are lost (counted, and the next line end is answered
-`LINE_DAMAGED`).
+A payload waits for the prompt `APP> ` that ends the previous answer, then sends the next request, and
+matches an answer to its request by the tag. In half duplex the IPMC listens again about one byte time
+(87 us at 115200 baud) after the last byte of the prompt; a pause of 1 ms is ample.
 
 Send the request with CR LF. Skip every line that starts
 with `APP> ` (the prompt, and the prompt joined with the echo of the request). Collect the lines
 that look like `KEY: value`. The answer ends at the first line that is `OK`, starts with `OK ` or
 starts with `ERROR `; on `OK` the data lines are complete, on `ERROR` they are to be ignored.
 `ipmc_app::final_line` is this rule in code and the bench client `tools/app-port/app_cli.py`
-follows it. The client also keeps in step with the prompt: before its first request, and after a
+follows it. The client also keeps in step with the prompt: it reads the prompt before it sends the
+next request, and before its first request, and after a
 request that timed out or ended in a partial line, it sends one CR and reads until the prompt
 arrives (bounded by the answer timeout); a line is the echo of its request only when it starts with
 the prompt followed by exactly the request text, and without tags a final line is trusted only
 after that echo, so the echo of a request such as `OK` is not taken for its answer.
+
+#### Half duplex and full duplex
+
+`IPMC_APP_DUPLEX` selects the mode of the application port. The console and the bootloader are full
+duplex.
+
+| | `Duplex::Half` (default) | `Duplex::Full` |
+|---|---|---|
+| Receiver while the IPMC sends | off; arriving bytes are ignored and not counted | on |
+| Echo | the whole line, at its end | each byte, as it arrives |
+| A request sent during an answer | lost, no answer | waits in the receive ring (`IPMC_APP_UART_RX_BUF`) and runs after the answer; a full ring loses bytes, which are counted, and the next line end is answered `LINE_DAMAGED` |
+| `IPMC_APP_UART_FLOW` | refused at compile time | available |
+
+Half duplex is the default because the port is a question-and-answer link and nothing useful arrives
+during an answer, and because a port that listens while it sends can receive its own signal. With no
+payload connected, RX has only the internal pull-up (about 40 kOhm). On the bench board
+(12-15-2026) RX followed TX in that state: the start-up banner caused 635 line errors in eight resets
+with the receiver on and none in eight resets in half duplex. In half duplex the whole line is echoed
+at its end because an echo is output: one letter echoed in the middle of a request would switch the
+receiver off for the rest of it. A payload that waits for the prompt works with both modes.
 
 #### Commands
 
@@ -1832,7 +1946,7 @@ The codes; each has its own sentence:
 | `LINE_DAMAGED` | `<n> bytes lost or damaged on the port; the line was dropped`: the UART lost bytes (overrun or receive ring full) or received a byte with a framing, noise or parity error; the firmware discarded every byte waiting in the receive ring (and the byte it had just taken, when it found the loss with one in hand), and the first line end that arrives after the discard is answered with this error, without a tag, and does not run. Lines after it run normally. A line that was complete inside the discarded bytes gets no answer: the payload CPU's answer timeout covers it, and it asks again |
 | `IPMI_FAILED` | the request did not run: the request or its response does not fit one IPMB frame, or the dispatcher gave no response (a NetFn that is odd or above 3Eh) |
 | `LOG_OFF` | `FRU SAVE` with the flash log off (`IPMC_FRU_PERSIST` false or the store did not start) |
-| `ANSWER_TOO_LONG` | `the answer does not fit <n> bytes`: the answer did not fit the answer buffer (`ANSWER_MAX`, 1280 bytes by default); the engine goes back to the start of the answer and writes this error line, with the tag, in place of the data lines. A buffer too small even for that line holds nothing of the answer, never half a line |
+| `ANSWER_TOO_LONG` | `the answer does not fit <n> bytes`: the answer did not fit the answer buffer (`ANSWER_MAX`, 1344 bytes by default); the engine goes back to the start of the answer and writes this error line, with the tag, in place of the data lines. A buffer too small even for that line holds nothing of the answer, never half a line |
 
 #### Output and time
 
@@ -1841,14 +1955,15 @@ The firmware formats the echo, the answer and the prompt into one buffer of
 `drain`, called on every pass: the answer drains into the ring across passes, so the ring
 (`IPMC_APP_UART_TX_BUF` - 1 usable bytes) need not hold it whole and no guard ties the two); the
 main loop never waits for the UART. `ANSWER_MAX` is computed at compile time (`commands.rs`): the
-echo of one pass (`IPMC_APP_BYTES_PER_POLL` x 3 = 96 bytes), plus the larger of the longest data
+longest echo of either mode (half duplex: a whole line and its line end, `IPMC_APP_LINE_MAX` + 2 = 130 bytes;
+full duplex: `IPMC_APP_BYTES_PER_POLL` x 3 = 96 bytes), plus the larger of the longest data
 answer (`HELP` or `FRU FIELDS` at 63-byte values: 1141 bytes, with `OK #<tag>` and the prompt:
-1256 bytes in all) and the longest `ERROR` final line (`FINAL_LINE_MAX` 175 bytes) with the prompt,
-rounded up to a multiple of 64: 1280 bytes with the default table. While output is pending the port takes no new
+1290 bytes in all) and the longest `ERROR` final line (`FINAL_LINE_MAX` 175 bytes) with the prompt,
+rounded up to a multiple of 64: 1344 bytes with the default table. While output is pending the port takes no new
 byte, so one request is answered at a time, in order. A pass takes at most
 `IPMC_APP_BYTES_PER_POLL` bytes and ends after one answer, so the IPMB service waits at most for
 the formatting of one answer (estimated from the code at up to about 1 ms for `HELP` or `FRU FIELDS`;
-`FRU SET` and `IPMI` run their whole work in that pass; an estimate, to be measured on the board); the 1280 bytes need 111 ms on the wire at 115200 baud,
+`FRU SET` and `IPMI` run their whole work in that pass; an estimate, to be measured on the board); the 1344 bytes need 117 ms on the wire at 115200 baud,
 spent in the UART interrupt. Every request line and the final line of every answer go into the
 capture log as `app request <line>` and `app answer <line>` (section 10.11). The port looks at
 its loss counter before the first byte of a pass and after every byte it takes, before the byte is
@@ -1937,6 +2052,7 @@ Wiring and settings (3.3 V logic; the pins are claimed by `bsp/uart.rs` under th
 | Ground | common ground with the payload processor |
 | Optional RTS/CTS | `IPMC_APP_UART_FLOW` true: IPMC CTS input on PA11 (CN10-14, with pull-up; open reads "not clear to send") from the payload's RTS, IPMC RTS output on PA12 (CN10-12) to the payload's CTS; false leaves PA11 and PA12 unclaimed |
 | Format | `IPMC_APP_UART_BAUD` 115200, 8 data bits, no parity, 1 stop bit |
+| Duplex | `IPMC_APP_DUPLEX` `Half`: the IPMC does not listen while it sends; the payload waits for the prompt before it sends |
 | Port enable | `IPMC_APP_UART_ENABLE` true; false leaves USART1 off and parks its pins |
 | Buffers | receive ring `IPMC_APP_UART_RX_BUF` 256 bytes, transmit ring `IPMC_APP_UART_TX_BUF` 1024 bytes, longest request line `IPMC_APP_LINE_MAX` 128 bytes, `IPMC_APP_BYTES_PER_POLL` 32 bytes per main-loop pass |
 | Text | prompt `IPMC_APP_PROMPT` (`APP> `), name `IPMC_APP_UART_NAME` (`APP`) |
@@ -2040,11 +2156,11 @@ rule above, tags every request, keeps in step with the prompt, and exits 0 when 
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 8. Clocking, Reset and Start-Up
 
@@ -2086,11 +2202,11 @@ flash and, after a software reset, the request sequence words described below.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 #### Cold Reset hand-off
 
@@ -2153,11 +2269,11 @@ emulator models the board.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 #### Warm Reset hand-off
 
@@ -2301,11 +2417,11 @@ switch and its mechanism are public code; section 7.2 lists the commands of the 
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 9. Memory Map and Data Layouts
 
@@ -2461,11 +2577,11 @@ event enable).
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 9.4 FRU flash record (`persist.rs`)
 
@@ -2608,11 +2724,11 @@ enables cannot disagree.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 10. Data Flow and Protocol
 
@@ -2713,11 +2829,11 @@ released and PGOOD read deasserted) and, at Tier-3 only, the standing deactivati
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 10.4 FRU 0 Operational State machine (`fru_state.rs`)
 
@@ -2780,11 +2896,11 @@ the payload off at boot.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 10.6 Request, response and resend sequences
 
@@ -2854,11 +2970,11 @@ sequenceDiagram
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 10.7 Set IPMB State hand-off
 
@@ -2902,11 +3018,11 @@ master runs at it. Bus recovery at start-up runs at 100 kHz.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 10.8 FRU save to the flash log
 
@@ -2952,11 +3068,11 @@ saves it after the quiet time.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 10.9 Bit-bang master timing (`drivers/i2c_bitbang.rs`)
 
@@ -3031,11 +3147,11 @@ sends at that moment is lost and recovered by the requester's retry.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ### 10.11 Capture log (`ipmc-log`, `ipmc-runtime` `link.rs`, `log_cmds.rs`, `debug_cmds.rs`)
 
@@ -3162,11 +3278,11 @@ frame from rsSA or the ASCII line. A failed `OUT` frame is the frame followed by
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 11. Software API
 
@@ -3261,11 +3377,11 @@ for a given Tier; `out` holds `sensor::READING_LEN_MAX` = 4 bytes), `warm_reset(
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 12. Build, Integration, and Configuration
 
@@ -3412,11 +3528,11 @@ name check, and lints the evaluation code with `IPMC_EVAL=1` in the firmware cli
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 13. Verification
 
@@ -3470,7 +3586,8 @@ and SDR contents are this IPMC's own.
 
 ### 13.3 Executed requirement checks and Chassis Manager tests
 
-Current validation, 11-13-2026:
+Tier-1 validation, 11-13-2026. The physical requirement checks and the board report give the same counts on
+12-15-2026 (section 13.4).
 
 | Executed tests | PASS | FAIL |
 |---|---:|---:|
@@ -3505,7 +3622,34 @@ remain local for engineering traceability. The default NonStrict bench policy us
 arrival-bus responses; the strict dual-bus requirement checks use the explicit
 alternate/strict configuration above.
 
-### 13.4 Serial reload and persistence acceptance
+### 13.4 Tier-1, Tier-2 and Tier-3 board validation (12-15-2026)
+
+One NUCLEO-F401RE, one Aardvark on IPMB-A, console on COM4, the D4 to D6 jumper (PWR_EN to PGOOD) fitted. The
+jumper went on while the Tier-2 checks were running; every other row ran with it in place. Nothing was connected to IPMB-B.
+
+| Executed on the board | Image | PASS | FAIL | Not testable on this bench |
+|---|---|---:|---:|---:|
+| Tier-1 requirement checks | Tier-1 | 98 | 0 | 59 |
+| Board report, executed checks | Tier-1 | 160 | 0 | 60 |
+| Tier-2 requirement checks | Tier-3, `IPMC_EVENTS_AT_BOOT` true | 51 | 1 | 13 |
+| Tier-3 requirement checks | Tier-3, `IPMC_EVENTS_AT_BOOT` true | 78 | 0 | 23 |
+| Tier-1 checks without the two Tier-1-only rules | Tier-3 | 97 | 4 | 56 |
+| Chassis Manager session | Tier-3 | 14 | 0 | 0 |
+
+- The Tier-2 failure is `T2-EV-RETRY-SPACING`. The test stamps a frame when it reads it from its queue, not when the
+  frame arrives, so the first retry gap reads 5 to 20 ms. The IPMC's capture log shows 251 ms for that gap and for
+  every later one, inside the limits of Table 4.1.1-1.
+- A Tier-3 image includes every Tier-1 function. The Tier-1 checks also hold two rules that apply to a Tier-1 module
+  only: the Tier field reads 1, and no event function exists. With those two rules left out, the four remaining
+  failures are the checks that expect 04h/00h, 01h, 28h and 29h to answer C1h, which a Tier-3 module must implement.
+- Every command of the "All implemented commands by Tier" table that the IPMC receives was sent over IPMB-A and
+  answered as specified, the broadcast form of Get Device ID as part of the requirement checks. The [usage guide](stm32f401_usage_guide.md) lists the request and answer bytes.
+- The console update from the Tier-1 to the Tier-3 runtime took 45.4 s and kept the FRU store. The ST-LINK drive copy
+  programmed the board image and returned the FRU store to the built defaults.
+- Not exercised on hardware: IPMB-B traffic and failover, the application port, and NVMRO asserted. Host and emulator
+  tests cover the NVMRO and IPMB-B logic.
+
+### 13.5 Serial reload and persistence acceptance
 
 The public Tier-1 image was programmed through ST-LINK, exercised over IPMB-A,
 then reloaded through the console CLI in 38.1 seconds. The bootloader verified the
@@ -3522,11 +3666,11 @@ links firmware downloads, operator instructions, license/pricing and the public 
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 14. Example Sequences
 
@@ -3599,11 +3743,11 @@ links firmware downloads, operator instructions, license/pricing and the public 
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 15. Bootloader
 
@@ -3854,11 +3998,11 @@ PWR_EN, PAYLOAD_RST_OUT_N, the ADC, I2C1, I2C3 or the FRU store.
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 16. Firmware Update and Image Integrity
 
@@ -4134,11 +4278,11 @@ sections 13.2 and 13.3):
 
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
-<td style="text-align:left; border:none; padding:0; width:50%;"><strong>PUBLIC SOFTWARE SPECIFICATION</strong></td>
-<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 11-21-2026</strong></td>
+<td style="text-align:left; border:none; padding:0; width:50%; color:#1381ee;"><strong>IronKernel | PUBLIC SOFTWARE SPECIFICATION</strong></td>
+<td style="text-align:right; border:none; padding:0; width:50%;"><strong>Revision 12-15-2026</strong></td>
 </tr>
 </table>
-<hr style="border:none; border-top:2px solid #000; margin:4px 0 12px 0;">
+<hr style="border:none; border-top:2px solid #1381ee; margin:4px 0 12px 0;">
 
 ## 17. Constraints and Limitations
 
