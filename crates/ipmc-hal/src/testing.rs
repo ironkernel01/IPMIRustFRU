@@ -11,7 +11,7 @@ use std::rc::Rc;
 use std::string::String;
 use std::vec::Vec;
 
-use crate::serial::{SerialCounters, SerialError, SerialPort};
+use crate::serial::{Duplex, SerialCounters, SerialError, SerialPort};
 use crate::system::{StatusLed, Straps};
 use crate::time::{Clock, CycleCounter};
 use ipmc_sensors::eval::led::{self, Mode, Shown};
@@ -25,6 +25,7 @@ struct PortState {
     counters: SerialCounters,
     /// Bytes the test "received" on the port, for `getc`.
     rx: VecDeque<u8>,
+    duplex: Duplex,
 }
 
 /// FakePort -- a console ring of `room` bytes that never drains; it keeps every byte written. A
@@ -46,6 +47,7 @@ impl FakePort {
                 up: true,
                 counters: SerialCounters::default(),
                 rx: VecDeque::new(),
+                duplex: Duplex::Full,
             })),
         }
     }
@@ -80,6 +82,12 @@ impl FakePort {
         self.inner.borrow_mut().up = up;
     }
 
+    /// set_duplex -- the mode of the port (a new port is full duplex). In half duplex a write drops
+    /// the received bytes `getc` has not taken, as the board's driver does.
+    pub fn set_duplex(&self, duplex: Duplex) {
+        self.inner.borrow_mut().duplex = duplex;
+    }
+
     /// set_counters -- the failure counts the port reports.
     pub fn set_counters(&self, counters: SerialCounters) {
         self.inner.borrow_mut().counters = counters;
@@ -108,6 +116,9 @@ impl SerialPort for FakePort {
     fn is_up(&self) -> bool {
         self.inner.borrow().up
     }
+    fn duplex(&self) -> Duplex {
+        self.inner.borrow().duplex
+    }
     fn getc(&mut self) -> Option<u8> {
         self.inner.borrow_mut().rx.pop_front()
     }
@@ -118,6 +129,9 @@ impl SerialPort for FakePort {
         let mut state = self.inner.borrow_mut();
         let n = bytes.len().min(state.room - state.sent.len());
         state.sent.extend_from_slice(&bytes[..n]);
+        if n > 0 && state.duplex == Duplex::Half {
+            state.rx.clear();
+        }
         n
     }
     fn write_all_wait(&mut self, bytes: &[u8]) -> Result<(), SerialError> {

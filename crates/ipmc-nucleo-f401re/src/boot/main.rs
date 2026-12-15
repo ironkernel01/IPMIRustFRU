@@ -61,6 +61,7 @@ fn main() -> ! {
     }
     match uart::init(
         Port::Console,
+        ipmc_defs::Duplex::Full,
         &dp.RCC,
         UartPeripheral::U2(dp.USART2),
         &mut cp.NVIC,

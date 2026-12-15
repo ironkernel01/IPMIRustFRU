@@ -84,6 +84,7 @@ fn main() -> ! {
     bsp::systick::init(cp.SYST, clock.hclk_hz);
     let uart_result = bsp::uart::init(
         bsp::uart::Port::Console,
+        ipmc_defs::Duplex::Full, // a person types while output runs
         &dp.RCC,
         bsp::uart::UartPeripheral::U2(dp.USART2),
         &mut cp.NVIC,
@@ -104,6 +105,7 @@ fn main() -> ! {
     let app_uart_fault = if ipmc_defs::IPMC_APP_UART_ENABLE {
         bsp::uart::init(
             bsp::uart::Port::App,
+            ipmc_defs::IPMC_APP_DUPLEX,
             &dp.RCC,
             bsp::uart::UartPeripheral::U1(dp.USART1),
             &mut cp.NVIC,

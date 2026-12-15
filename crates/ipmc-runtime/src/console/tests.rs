@@ -131,7 +131,9 @@ fn the_banner_is_the_captured_text() {
     } else {
         "release"
     };
-    let tail = "Last reset:   software reset\n\
+    let duplex = crate::app_port::DUPLEX_WORD;
+    let tail = std::format!(
+        "Last reset:   software reset\n\
 Clock source: HSE from ST-LINK MCO (bypass), PLL\n\
 SYSCLK:       84.00 MHz\n\
 HCLK (AHB):   84.00 MHz\n\
@@ -145,8 +147,9 @@ GA parity:    OK\n\
 NVMRO:        deasserted (forced by defs.rs)\n\
 Self test:    55h 00h (passed)\n\
 BOOTLOADER pin: 0\n\
-App port:     SIM 115200 8N1, RTS/CTS off\n\
-Type HELP or ? for commands.\n";
+App port:     SIM 115200 8N1, {duplex} duplex, RTS/CTS off\n\
+Type HELP or ? for commands.\n"
+    );
     let expected = std::format!(
         "\n{} v0.1.0 (ipmc-core v{})\n\
 Image:        v0.1.0, 143456 bytes, SHA-256 bd7855a1c66ee421\n\
@@ -459,6 +462,40 @@ fn the_application_port_bootloader_command_restarts_into_the_bootloader() {
         }
     );
     assert_eq!(reboot(&mut rig, restart), request::encode(Interface::App));
+}
+
+/// app_answers -- what the application port sends for two requests that arrive together and, after
+/// the answer, a third one.
+fn app_answers(duplex: ipmc_defs::Duplex) -> String {
+    let mut rig = rig();
+    rig.app.set_duplex(duplex);
+    rig.console.service_app();
+    rig.app.take_text(); // the banner
+    for burst in ["#a FRU STATE\r\n#b FRU STATE\r\n", "#c FRU STATE\r\n"] {
+        rig.app.feed(burst);
+        for _ in 0..10 {
+            rig.console.service_app();
+        }
+        assert_eq!(rig.app.rx_pending(), 0);
+    }
+    rig.app.take_text()
+}
+
+#[test]
+fn full_duplex_answers_a_request_sent_during_an_answer_and_half_duplex_ignores_it() {
+    let full = app_answers(ipmc_defs::Duplex::Full);
+    assert!(
+        ["OK #a", "OK #b", "OK #c"]
+            .iter()
+            .all(|ok| full.contains(ok)),
+        "{full}"
+    );
+    // Half duplex: the request behind the first line end is dropped whole, and the request sent
+    // after the answer runs: nothing of the dropped one is left in front of it.
+    let half = app_answers(ipmc_defs::Duplex::Half);
+    assert!(half.contains("OK #a") && half.contains("OK #c"), "{half}");
+    assert!(!half.contains("#b"), "{half}");
+    assert!(!half.contains("ERROR"), "{half}");
 }
 
 #[test]

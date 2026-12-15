@@ -1,7 +1,7 @@
 """app_settings.py - the one place for every value `app_cli.py` chooses (tools rule, decided
 10-23-2026: one settings module per tool family; command-line options override the run-level ones).
 
-Values the IPMC and the tool must agree on live in `crates/ipmc-defs/src/defs.rs` (the line
+Values the IPMC and the tool must agree on live in `crates/ipmc-app/src/appdefs.rs` (the line
 length IPMC_APP_LINE_MAX, the baud rate IPMC_APP_UART_BAUD, the prompt IPMC_APP_PROMPT); the tool reads them with
 `tools/defs.py` when it finds the file, so the two cannot drift. Values fixed by the protocol (the line end, the tag rules)
 sit in `app_cli.py` beside their rule.
@@ -17,10 +17,10 @@ import defs  # noqa: E402  (tools/defs.py, the one reader of the configuration)
 # The bench adapter on the application port (USART1 PB6/PB7 through a USB serial adapter).
 PORT_DEFAULT = "COM5"
 
-# Baud rate used when defs.rs is not found (a copy of the tool away from the repository).
+# Baud rate used when appdefs.rs is not found (a copy of the tool away from the repository).
 BAUD_FALLBACK = 115200
 
-# Longest request line used when defs.rs is not found.
+# Longest request line used when appdefs.rs is not found.
 LINE_MAX_FALLBACK = 128
 
 # Longest wait for one answer line, seconds. The IPMC answers within one main-loop pass; a local
@@ -52,20 +52,20 @@ DEFS_PATH = defs.DEFAULT_PATH
 
 
 def baud_default(path=DEFS_PATH):
-    """IPMC_APP_UART_BAUD of defs.rs, else BAUD_FALLBACK."""
+    """IPMC_APP_UART_BAUD of appdefs.rs, else BAUD_FALLBACK."""
     return defs.get("IPMC_APP_UART_BAUD", BAUD_FALLBACK, path)
 
 
 def line_max(path=DEFS_PATH):
-    """IPMC_APP_LINE_MAX of defs.rs (the longest request line), else LINE_MAX_FALLBACK."""
+    """IPMC_APP_LINE_MAX of appdefs.rs (the longest request line), else LINE_MAX_FALLBACK."""
     return defs.get("IPMC_APP_LINE_MAX", LINE_MAX_FALLBACK, path)
 
 
-# The prompt used when defs.rs is not found.
+# The prompt used when appdefs.rs is not found.
 PROMPT_FALLBACK = "APP> "
 
 
 def prompt(path=DEFS_PATH):
-    """IPMC_APP_PROMPT of defs.rs (the prompt the IPMC prints and starts its echo line with),
+    """IPMC_APP_PROMPT of appdefs.rs (the prompt the IPMC prints and starts its echo line with),
     else PROMPT_FALLBACK."""
     return defs.get("IPMC_APP_PROMPT", PROMPT_FALLBACK, path)

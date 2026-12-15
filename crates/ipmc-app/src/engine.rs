@@ -35,11 +35,12 @@
 
 use core::fmt::{self, Write};
 
+use crate::appdefs;
 use crate::host::AppHost;
 use crate::line::AnswerBuf;
 
-/// TAG_MAX -- the longest tag, letters or digits after the `#` of a request.
-pub const TAG_MAX: usize = 8;
+/// TAG_MAX -- the longest tag, letters or digits after the `#` of a request (appdefs.rs).
+pub const TAG_MAX: usize = appdefs::IPMC_APP_TAG_MAX;
 
 /// params_of -- the parameters of one syntax string: the words that start with `[` or `{`.
 const fn params_of(syntax: &str) -> usize {
@@ -81,28 +82,25 @@ pub const MAX_PARAMS: usize = max_params(crate::commands::COMMANDS);
 /// QUOTE_MAX -- the most bytes of a request an error sentence quotes (UNKNOWN, a bad field name,
 /// a bad hex byte, a HELP filter); a longer text is cut and ends in `...`. The request line can be
 /// as long as `IPMC_APP_LINE_MAX`; the sentence, and so the final line, does not grow with it.
-pub const QUOTE_MAX: usize = 32;
-
-/// FIXED_TEXT_MAX -- room for the fixed words of one failure sentence (the longest, the BAD_DATE
-/// range text, is 66 bytes; the rest are shorter).
-const FIXED_TEXT_MAX: usize = 96;
+pub const QUOTE_MAX: usize = appdefs::IPMC_APP_QUOTE_MAX;
 
 /// FAIL_TEXT_MAX -- room for the sentence of one failure: the fixed words and one quoted piece of
 /// a request (`QUOTE_MAX` bytes and the three dots of the cut).
-pub const FAIL_TEXT_MAX: usize = FIXED_TEXT_MAX + QUOTE_MAX + 3;
-
-/// CODE_MAX -- room for the code word of an `ERROR` line (the longest today, ANSWER_TOO_LONG, has
-/// 15 letters).
-const CODE_MAX: usize = 24;
+pub const FAIL_TEXT_MAX: usize = appdefs::IPMC_APP_SENTENCE_MAX + QUOTE_MAX + 3;
 
 /// FINAL_LINE_MAX -- the longest final line of an answer: `ERROR #<tag> <CODE>: <sentence>` and
 /// its line end. `ANSWER_MAX` keeps room for it behind the echo, whatever the request was.
-pub const FINAL_LINE_MAX: usize =
-    "ERROR #".len() + TAG_MAX + " ".len() + CODE_MAX + ": ".len() + FAIL_TEXT_MAX + END.len();
+pub const FINAL_LINE_MAX: usize = "ERROR #".len()
+    + TAG_MAX
+    + " ".len()
+    + appdefs::IPMC_APP_CODE_MAX
+    + ": ".len()
+    + FAIL_TEXT_MAX
+    + END.len();
 
-/// PROMPT -- the prompt, written after the start-up banner and after every answer (defs.rs
+/// PROMPT -- the prompt, written after the start-up banner and after every answer (appdefs.rs
 /// IPMC_APP_PROMPT).
-pub const PROMPT: &str = ipmc_defs::IPMC_APP_PROMPT;
+pub const PROMPT: &str = appdefs::IPMC_APP_PROMPT;
 
 /// END -- the end of every line the device sends.
 pub const END: &str = "\r\n";

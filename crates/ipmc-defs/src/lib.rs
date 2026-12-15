@@ -7,6 +7,8 @@
 //! `ipmc_defs::NAME` and checks every value at compile time: a value that breaks a spec or
 //! datasheet rule stops the build and names the define. With `IPMC_TIER23` true, `build.rs` sets
 //! `cfg(tier23)` and this file mounts the private folder's `defs_tier23.rs` and `defs_guards.rs`;
+//! `crates/ipmc-app/src/appdefs.rs` holds the settings of the application port in the same form; this
+//! file mounts it, so there is one copy for the UART driver, the runtime, the bootloader and the tools.
 //! `IPMC_TIER` follows `IPMC_TIER2` and `IPMC_TIER3`, and is 1 without the extension. `build.rs`
 //! holds the one detection of the extension and of the evaluation build.
 #![no_std]
@@ -14,6 +16,11 @@
 
 mod defs;
 pub use defs::*;
+
+/// appdefs -- the settings of the application port; the file lives with the crate they configure.
+#[path = "../../ipmc-app/src/appdefs.rs"]
+pub mod appdefs;
+pub use appdefs::*;
 
 // The Tier-2/3 tunables, mounted only with IPMC_TIER23 true (build.rs sets cfg(tier23)).
 #[cfg(tier23)]
@@ -321,6 +328,26 @@ const _: () = assert!(
 const _: () = assert!(
     IPMC_APP_BYTES_PER_POLL >= 1 && IPMC_APP_BYTES_PER_POLL <= IPMC_APP_UART_RX_BUF,
     "IPMC_APP_BYTES_PER_POLL must be 1..=IPMC_APP_UART_RX_BUF"
+);
+const _: () = assert!(
+    !(matches!(IPMC_APP_DUPLEX, Duplex::Half) && IPMC_APP_UART_FLOW),
+    "IPMC_APP_UART_FLOW (RTS/CTS) needs IPMC_APP_DUPLEX Full: half duplex switches the receiver, and so RTS, off while the port sends"
+);
+const _: () = assert!(
+    IPMC_APP_TAG_MAX >= 1 && IPMC_APP_TAG_MAX <= 16,
+    "IPMC_APP_TAG_MAX must be 1..=16"
+);
+const _: () = assert!(
+    IPMC_APP_QUOTE_MAX >= 1 && IPMC_APP_QUOTE_MAX <= IPMC_APP_LINE_MAX,
+    "IPMC_APP_QUOTE_MAX must be 1..=IPMC_APP_LINE_MAX"
+);
+const _: () = assert!(
+    IPMC_APP_CODE_MAX >= 15 && IPMC_APP_SENTENCE_MAX >= 66,
+    "IPMC_APP_CODE_MAX must be at least 15 and IPMC_APP_SENTENCE_MAX at least 66 (the longest texts in use)"
+);
+const _: () = assert!(
+    IPMC_APP_FIELD_TEXT_MAX == 63,
+    "IPMC_APP_FIELD_TEXT_MAX is 63 (IPMI FRU type/length byte, 6 bits)"
 );
 // Text defines that reach a terminal. `printable_len_ok` checks 1..=max bytes of printable ASCII
 // (20h..=7Eh). With `space_end` the last byte must be a space and earlier spaces are allowed

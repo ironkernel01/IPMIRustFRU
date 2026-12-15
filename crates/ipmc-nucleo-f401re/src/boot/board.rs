@@ -9,6 +9,7 @@
 use cortex_m::peripheral::{DCB, DWT, NVIC, SYST};
 use ipmc_boot::decision::PortId;
 use ipmc_boot::run::BootBoard;
+use ipmc_defs::Duplex;
 use ipmc_nucleo_f401re::bsp::hal_impl::{BootRequestWords, DwtCycles, GaStraps, Ld2, SysTickClock};
 use ipmc_nucleo_f401re::bsp::uart::{self, Port, UartError, UartPeripheral};
 use ipmc_nucleo_f401re::bsp::{cycles, fault, ga, reset_cause, systick};
@@ -67,6 +68,7 @@ impl BootBoard for F401Boot {
         if let (true, Some(usart1)) = (ipmc_defs::IPMC_APP_UART_ENABLE, self.usart1.take()) {
             if let Err(UartError::Pins(e)) = uart::init(
                 Port::App,
+                Duplex::Full, // the session echoes each key as it comes; the update tool waits for each answer
                 &self.rcc,
                 UartPeripheral::U1(usart1),
                 &mut self.nvic,

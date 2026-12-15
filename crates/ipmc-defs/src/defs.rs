@@ -225,27 +225,7 @@ pub const IPMC_UART_RX_BUF: usize = 256;
 /// console TX ring, bytes; power of two; interrupt-driven, so console output does not hold the main
 /// loop until the ring is full (4096 bytes = 356 ms at 115200 baud)
 pub const IPMC_UART_TX_BUF: usize = 4096;
-/// true = the application port APP_UART (USART1: TX PB6, RX PB7, CTS PA11, RTS PA12) runs; false =
-/// USART1 off, its pins parked
-pub const IPMC_APP_UART_ENABLE: bool = true;
-/// application port baud rate, 8N1
-pub const IPMC_APP_UART_BAUD: u32 = 115_200;
-/// true = RTS/CTS hardware handshake on PA12/PA11; false = TX/RX only
-pub const IPMC_APP_UART_FLOW: bool = false;
-/// application port RX ring, bytes; power of two; at least one application line (IPMC_APP_LINE_MAX
-/// + 2)
-pub const IPMC_APP_UART_RX_BUF: usize = 256;
-/// application port TX ring, bytes; power of two, 512..=16384; an answer longer than the ring
-/// leaves in pieces (the firmware copies what fits on each main-loop pass)
-pub const IPMC_APP_UART_TX_BUF: usize = 1024;
-/// longest application port request line, bytes (16..=IPMC_APP_UART_RX_BUF - 3);
-/// IPMC_APP_UART_RX_BUF holds at least one
-pub const IPMC_APP_LINE_MAX: usize = 128;
-/// most application port bytes one main-loop pass takes (1..=IPMC_APP_UART_RX_BUF)
-pub const IPMC_APP_BYTES_PER_POLL: usize = 32;
-/// application port prompt (USART1), printed after the banner and after every answer; the payload
-/// CPU skips every line that starts with it (1..=16 printable ASCII bytes, the last one a space)
-pub const IPMC_APP_PROMPT: &str = "APP> ";
+// The application port (APP_UART and its protocol) is set in crates/ipmc-app/src/appdefs.rs.
 /// bootloader command-mode prompt (Phase 12, local_only/Documentation/ipmc_boot_plan.md); same rules as
 /// IPMC_APP_PROMPT (1..=16 printable ASCII bytes, the last one a space)
 pub const IPMC_BOOT_PROMPT: &str = "BOOT> ";
@@ -266,18 +246,10 @@ pub const IPMC_BOOT_READ_CHUNK: usize = 256;
 /// name the firmware and the bootloader print for the console UART (USART2); a PC's port number is
 /// not known to the firmware and is never printed (1..=8 printable ASCII bytes, no space)
 pub const IPMC_CONSOLE_UART_NAME: &str = "CLI";
-/// name the firmware and the bootloader print for the application UART (USART1); same rules as
-/// IPMC_CONSOLE_UART_NAME
-pub const IPMC_APP_UART_NAME: &str = "APP";
 /// true = the console FRU menu sets every FRU field (SET) and restores the built image (RESTORE);
 /// false = the console FRU menu is read only (SHOW, DUMP, STORE, FIELDS, GET) and the SET and
 /// RESTORE commands do not exist
 pub const IPMC_FRU_CONSOLE_WRITE: bool = true;
-/// true = the application port may FRU SET the per-unit FRU fields and run IPMI Write FRU Data; false =
-/// FRU SET and IPMI Write FRU Data (NetFn 0Ah, command 12h) answer ERROR WRITE_DISABLED and do not
-/// run, FRU GET and the other IPMI requests (FRU Control, Set IPMB State, Set Event Receiver) still run, as
-/// from the Chassis Manager
-pub const IPMC_APP_FRU_WRITE: bool = true;
 /// longest accepted console line in bytes; a longer line is rejected
 pub const IPMC_MENU_LINE_MAX: usize = 128;
 /// most whitespace-separated tokens in one console line or one command syntax

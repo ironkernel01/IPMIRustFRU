@@ -14,6 +14,10 @@
 // reset or the fault park) and `write_all_wait` while the ring is full. Each of those waits is
 // bounded and counted, and polls the same `service` body the interrupt runs, so they also work
 // where the interrupt cannot (HardFault, an unhandled interrupt).
+// Duplex (`Duplex`, chosen at `init`): in full duplex the receiver always runs. In half duplex the
+// same code adds two steps: `put` switches the receiver off (RE) before the first byte goes out, and
+// the interrupt switches it on again when the last byte has left the shift register (TC). The
+// console is full duplex; the application port takes the mode of appdefs.rs IPMC_APP_DUPLEX.
 // Failures are counted (RX ring overflow, TX timeout, overrun, console lines dropped) and read
 // through `counters()`.
 
@@ -24,6 +28,7 @@ use core::sync::atomic::{AtomicU32, Ordering};
 use cortex_m::peripheral::NVIC;
 use heapless::Vec;
 use ipmc_core::ring::ByteRing;
+use ipmc_hal::serial::Duplex;
 use stm32f4::stm32f401::{interrupt, usart1::RegisterBlock, Interrupt, RCC, USART1, USART2};
 
 use crate::bsp::static_slot::{self, StaticSlot};
@@ -221,6 +226,8 @@ impl UartError {
 trait Ops {
     /// service -- the interrupt body (also polled by the waits).
     fn service(&mut self, port: Port);
+    /// duplex -- the mode the port was started with.
+    fn duplex(&self) -> Duplex;
     /// getc -- next received byte.
     fn getc(&mut self) -> Option<u8>;
     /// discard_rx -- empties the RX ring and starts a stalled reader again.
@@ -236,7 +243,7 @@ trait Ops {
 
 /// Uart -- one port's state. Its empty value (`None` in the slot) is all zero bytes, so the
 /// rings land in .bss and not in the flash image: the only field with a niche is the register
-/// base address (0 is the empty value), and the flag is a `Cell` (no niche) for that reason.
+/// base address (0 is the empty value), and the flags are `Cell`s (no niche) for that reason.
 struct Uart<const RX: usize, const TX: usize> {
     /// The address of the USART register block. The peripheral handle moved into `init` is a
     /// zero-sized token of this fixed MMIO block, so the address stays valid for the whole
@@ -248,16 +255,19 @@ struct Uart<const RX: usize, const TX: usize> {
     tx: ByteRing<TX>,
     /// The reader is stopped (RXNEIE off) because the RX ring is full; the byte stays in DR.
     rx_stalled: Cell<bool>,
+    /// Half duplex: the receiver is off while the port sends.
+    half: Cell<bool>,
 }
 
 impl<const RX: usize, const TX: usize> Uart<RX, TX> {
-    fn new(base: NonZeroUsize, pins: Vec<Pins, 4>) -> Self {
+    fn new(base: NonZeroUsize, pins: Vec<Pins, 4>, duplex: Duplex) -> Self {
         Uart {
             base,
             pins,
             rx: ByteRing::new(),
             tx: ByteRing::new(),
             rx_stalled: Cell::new(false),
+            half: Cell::new(duplex == Duplex::Half),
         }
     }
 
@@ -276,6 +286,22 @@ impl<const RX: usize, const TX: usize> Uart<RX, TX> {
             self.rx_stalled.set(false);
             self.regs().cr1().modify(|_, w| w.rxneie().enabled());
         }
+    }
+
+    /// stop_listening -- half duplex, before a byte goes out: switches the receiver off, drops the
+    /// byte it may hold and everything in the RX ring (it came after the request that is being
+    /// answered), and asks for the interrupt at the end of the transmission (TCIE), where `service`
+    /// switches the receiver on again. Nothing to do while the receiver is off already.
+    fn stop_listening(&mut self) {
+        let regs = self.regs();
+        if regs.cr1().read().re().bit_is_clear() {
+            return;
+        }
+        regs.cr1().modify(|_, w| w.re().disabled().tcie().enabled());
+        // SR then DR clears RXNE and the error flags of a byte that was not read (RM0368 19.6.1).
+        let _ = regs.sr().read();
+        let _ = regs.dr().read();
+        self.rx.clear();
     }
 }
 
@@ -325,6 +351,24 @@ impl<const RX: usize, const TX: usize> Ops for Uart<RX, TX> {
                 regs.cr1().modify(|_, w| w.txeie().disabled());
             }
         }
+        // Half duplex, the end of a transmission: the ring is empty (TXEIE off) and the last byte
+        // has left the shift register (TC), so the port listens again. Only `stop_listening` sets
+        // TCIE, so a full-duplex port never gets here.
+        let cr1 = regs.cr1().read();
+        if cr1.tcie().bit_is_set()
+            && cr1.txeie().bit_is_clear()
+            && regs.sr().read().tc().bit_is_set()
+        {
+            regs.cr1().modify(|_, w| w.tcie().disabled().re().enabled());
+        }
+    }
+
+    fn duplex(&self) -> Duplex {
+        if self.half.get() {
+            Duplex::Half
+        } else {
+            Duplex::Full
+        }
     }
 
     fn getc(&mut self) -> Option<u8> {
@@ -344,6 +388,9 @@ impl<const RX: usize, const TX: usize> Ops for Uart<RX, TX> {
             return 0;
         };
         if take > 0 && self.tx.push_slice(part) {
+            if self.half.get() {
+                self.stop_listening();
+            }
             self.regs().cr1().modify(|_, w| w.txeie().enabled());
             take
         } else {
@@ -480,12 +527,14 @@ fn enable_clock(rcc: &RCC, port: Port) {
 }
 
 /// init -- configures the pins of `port`, starts its USART at the port's baud rate from `pclk_hz`
-/// (PCLK1 for the console, PCLK2 for the application port) and enables the RX interrupt.
+/// (PCLK1 for the console, PCLK2 for the application port) and enables the RX interrupt. `duplex`
+/// says whether the port listens while it sends.
 ///
 /// Returns `Err(ZeroBaud)`, `Err(DivisorOutOfRange)` or `Err(WrongPeripheral)` before touching
 /// any hardware.
 pub fn init(
     port: Port,
+    duplex: Duplex,
     rcc: &RCC,
     periph: UartPeripheral,
     nvic: &mut NVIC,
@@ -521,8 +570,8 @@ pub fn init(
     });
 
     match port {
-        Port::Console => static_slot::install(&CONSOLE, Uart::new(base, pins)),
-        Port::App => static_slot::install(&APP, Uart::new(base, pins)),
+        Port::Console => static_slot::install(&CONSOLE, Uart::new(base, pins, duplex)),
+        Port::App => static_slot::install(&APP, Uart::new(base, pins, duplex)),
     }
     // SAFETY: the port state is installed above, so the handler finds it.
     unsafe {
@@ -581,6 +630,11 @@ fn USART1() {
 #[interrupt]
 fn USART2() {
     service(Port::Console);
+}
+
+/// duplex -- the mode `port` was started with (Full before `init`).
+pub fn duplex(port: Port) -> Duplex {
+    with_port(port, |u| u.duplex()).unwrap_or(Duplex::Full)
 }
 
 /// getc -- next received byte of `port`, or None when its ring is empty.

@@ -10,7 +10,7 @@
 // (the library rule).
 
 use ipmc_hal::kept::KeptWords;
-use ipmc_hal::serial::{SerialCounters, SerialError, SerialPort};
+use ipmc_hal::serial::{Duplex, SerialCounters, SerialError, SerialPort};
 use ipmc_hal::system::{StatusLed, Straps, SystemControl};
 use ipmc_hal::time::{Clock, CycleCounter};
 use ipmc_sensors::eval::led::{Mode, Shown};
@@ -82,6 +82,10 @@ impl SerialPort for Port {
         uart::is_up(*self)
     }
 
+    fn duplex(&self) -> Duplex {
+        uart::duplex(*self)
+    }
+
     fn getc(&mut self) -> Option<u8> {
         uart::getc(*self)
     }
@@ -125,6 +129,10 @@ impl SerialPort for Port {
 impl<const PORT: u8> SerialPort for Uart<PORT> {
     fn is_up(&self) -> bool {
         Self::port().is_up()
+    }
+
+    fn duplex(&self) -> Duplex {
+        Self::port().duplex()
     }
 
     fn getc(&mut self) -> Option<u8> {

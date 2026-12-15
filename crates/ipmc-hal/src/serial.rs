@@ -1,5 +1,7 @@
 // serial.rs - one serial port as the IPMC code sees it: the byte interface and the failure counts.
 
+pub use ipmc_defs::Duplex;
+
 /// SerialCounters -- snapshot of the failure counts of one port since reset.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct SerialCounters {
@@ -37,6 +39,13 @@ pub enum SerialError {
 pub trait SerialPort {
     /// is_up -- the port started; before that every call is a no-op, None or 0.
     fn is_up(&self) -> bool;
+    /// duplex -- whether the port listens while it sends. `Half`: `write` switches the receiver off
+    /// and drops what waits in the RX ring, and the receiver is on again once the last byte has
+    /// left; a caller therefore writes only when it is done with the request it is reading.
+    /// The default is `Full`; a board with a half-duplex port returns its mode.
+    fn duplex(&self) -> Duplex {
+        Duplex::Full
+    }
     /// getc -- the next received byte, None when the ring is empty.
     fn getc(&mut self) -> Option<u8>;
     /// discard_rx -- drops every byte in the RX ring and resumes a stalled receiver.

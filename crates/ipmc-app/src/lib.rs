@@ -31,11 +31,12 @@
 //! There is one mode. A person at a terminal reads it as it is; a payload CPU parses it with
 //! three rules. The port is plain ASCII at 115200 baud, 8N1 (`IPMC_APP_UART_BAUD`).
 //!
-//! - The IPMC prints a start-up banner, one line, then the prompt `APP> ` (`PROMPT`, defs.rs `IPMC_APP_PROMPT`). It prints
-//!   the prompt again after every answer.
-//! - It echoes every printable byte it receives, erases with BS SP BS when it receives backspace
-//!   (08h or 7Fh), and takes a request line at CR, LF or CR LF (one line end; no empty second
-//!   line). A line is at most `IPMC_APP_LINE_MAX` bytes. A line that is empty prints only the
+//! - The IPMC prints a start-up banner, one line, then the prompt `APP> ` (`PROMPT`, appdefs.rs
+//!   `IPMC_APP_PROMPT`). It prints the prompt again after every answer.
+//! - It echoes the request line: in half duplex the whole line when it ends, in full duplex each
+//!   byte as it arrives (see "Half duplex and full duplex"). Backspace (08h or 7Fh) erases the last
+//!   byte; in full duplex the erase shows at once, as BS SP BS.
+//! - It takes a request line at CR, LF or CR LF (one line end; no empty second line). A line is at most `IPMC_APP_LINE_MAX` bytes. A line that is empty prints only the
 //!   prompt again.
 //! - Every request gets an answer: zero or more data lines, then exactly one final line.
 //!   - A data line is `KEY: value`: KEY in capitals and underscores, one space after the colon,
@@ -67,10 +68,31 @@
 //!    (`final_line` is this rule in code). `OK` means the data lines are complete; `ERROR` means
 //!    ignore them (the IPMC takes its data lines back when a command fails).
 //!
-//! A payload sends the next request after the final line of the previous answer and matches an
-//! answer to its request by the tag. The port takes no new byte while an answer drains, so bytes
-//! sent early wait in the 256-byte receive ring (`IPMC_APP_UART_RX_BUF`); the limit is that ring
-//! filling while a long answer drains, after which bytes are lost (see "Lost bytes").
+//! 5. Wait for the prompt `APP> ` before you send the next request. In half duplex the IPMC
+//!    listens again about one byte time (87 us at 115200 baud) after the blank of the prompt; a
+//!    pause of 1 ms is ample.
+//!
+//! A payload matches an answer to its request by the tag.
+//!
+//! # Half duplex and full duplex
+//!
+//! `IPMC_APP_DUPLEX` (appdefs.rs) sets whether the port listens while it sends. The reasons for the
+//! default are written beside it.
+//!
+//! | | `Duplex::Half` (default) | `Duplex::Full` |
+//! |---|---|---|
+//! | While the IPMC sends | the receiver is off; what arrives is ignored | it listens; what arrives waits in the 256-byte receive ring (`IPMC_APP_UART_RX_BUF`) |
+//! | Echo | the whole line, when it ends | each byte, as it arrives |
+//! | A request sent during an answer | is lost and gets no answer | runs after the answer, while the ring has room |
+//! | RTS/CTS (`IPMC_APP_UART_FLOW`) | not available (refused at compile time) | available |
+//!
+//! A payload that follows the five rules works with both. The text on the wire is the same in both
+//! modes, with two exceptions in half duplex: a line with a typed backspace is echoed corrected, and
+//! a line that cannot run (too long, a bad byte, lost bytes) echoes only its line end.
+//!
+//! The receiver is switched by the UART driver, the same one the console uses. This crate only takes
+//! the mode (`serve`) to know when it may echo: an echo is output, and output in the middle of a
+//! request would make the port deaf to the rest of it.
 //!
 //! # Lost bytes
 //!
@@ -131,7 +153,7 @@
 //! ```
 //!
 //! 1. The firmware reads bytes from the UART receive ring and gives each to `serve`. `serve`
-//!    appends the echo of the byte to the output buffer.
+//!    appends the echo (of the byte, or of the whole line when it ends) to the output buffer.
 //! 2. The `LineEditor` returns `Fed::Line` when a line ends (and `Empty`, `TooLong`, `BadChar`
 //!    or `Damaged` for a line that cannot run). `respond` passes a line to `engine::run` and
 //!    gives the other states their `ERROR` line; every answer ends with the prompt.
@@ -194,6 +216,10 @@
 //! - `commands.rs`: `COMMANDS`, the handlers, the banner, `respond` and `serve`.
 #![cfg_attr(not(test), no_std)]
 #![forbid(unsafe_code)]
+/// appdefs -- every setting of the application port, the file to edit first (src/appdefs.rs). The
+/// module is mounted by `ipmc-defs`, because the UART driver and the bootloader read it as well.
+pub use ipmc_defs::appdefs;
+
 /// commands -- the command table, the handlers, the banner and the byte-to-answer step.
 pub mod commands;
 /// engine -- the command engine: syntax strings, matching, arguments, HELP, the final line.

@@ -31,6 +31,13 @@
 // loses bytes, with the same answer. A byte received with a framing, noise or parity error
 // counts as lost: its line gets the same answer and does not run.
 //
+// Half duplex (the default, appdefs.rs IPMC_APP_DUPLEX): the UART driver switches the receiver off
+// from the first byte of output to the last and drops what waits in the receive ring, so the port
+// does not hear itself. `ipmc_app::serve` therefore holds the echo back until the line ends: output
+// starts only when the whole request is in. Bytes a payload sends during an answer are ignored; it
+// sends its next request after the prompt. This file is the same for both modes: it passes
+// `SerialPort::duplex` on.
+//
 // Ownership: the board's UART driver owns the application port and its rings; this file only reads and
 // writes through the `SerialPort` handle it holds. The per-unit FRU fields are written through the same path as a
 // Write FRU Data from the Chassis Manager: `IpmbLink::set_unit_field` edits the RAM image and
@@ -57,13 +64,19 @@ use ipmc_hal::time::Clock;
 
 use crate::link::IpmbLink;
 
-/// ENABLED -- the application port is built in (ipmc-defs IPMC_APP_UART_ENABLE).
+/// ENABLED -- the application port is built in (appdefs.rs IPMC_APP_UART_ENABLE).
 pub const ENABLED: bool = ipmc_defs::IPMC_APP_UART_ENABLE;
 
-/// LINE_MAX -- longest request line, bytes (ipmc-defs IPMC_APP_LINE_MAX).
+/// DUPLEX_WORD -- the mode of the port in the start-up banner (appdefs.rs IPMC_APP_DUPLEX).
+pub const DUPLEX_WORD: &str = match ipmc_defs::IPMC_APP_DUPLEX {
+    ipmc_defs::Duplex::Half => "half",
+    ipmc_defs::Duplex::Full => "full",
+};
+
+/// LINE_MAX -- longest request line, bytes (appdefs.rs IPMC_APP_LINE_MAX).
 const LINE_MAX: usize = ipmc_defs::IPMC_APP_LINE_MAX;
 
-/// BYTES_PER_POLL -- most bytes one main-loop pass takes (ipmc-defs IPMC_APP_BYTES_PER_POLL).
+/// BYTES_PER_POLL -- most bytes one main-loop pass takes (appdefs.rs IPMC_APP_BYTES_PER_POLL).
 const BYTES_PER_POLL: usize = ipmc_defs::IPMC_APP_BYTES_PER_POLL;
 
 /// AppPort -- the line editor, the output buffer and its cursor; the main loop calls `poll` every
@@ -162,6 +175,7 @@ impl<B: Board> AppPort<B> {
             }
             let served = serve(
                 &mut self.editor,
+                self.port.duplex(),
                 byte,
                 &mut LinkHost {
                     link: &mut *link,

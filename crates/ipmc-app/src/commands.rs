@@ -11,24 +11,22 @@ use ipmc_core::ipmb::IPMB_MAX_LEN;
 use ipmc_core::sensor::{PowerState, Summary};
 use ipmc_fru::{FieldError, FruField};
 
+use crate::appdefs::{self, Duplex};
 use crate::engine::{
     final_line, reject, run, write_help, Args, Fail, Quoted, Row, END, FINAL_LINE_MAX, PROMPT,
     TAG_MAX,
 };
 use crate::host::{AppHost, SaveState};
-use crate::line::{AnswerBuf, Fed, LineEditor};
+use crate::line::{AnswerBuf, Echo, Fed, LineEditor};
 
 /// PROTOCOL_VERSION -- the protocol version `INFO` and the banner report. A change that breaks an
 /// existing request or answer raises it; a new command does not. Version 2 is the readable
 /// format (prompt, `KEY: value` lines, `OK` / `ERROR` final line).
-pub const PROTOCOL_VERSION: u32 = 2;
+pub const PROTOCOL_VERSION: u32 = appdefs::IPMC_APP_PROTOCOL_VERSION;
 
-/// VALUE_MAX -- room for the text of one unit field: 63 bytes is the longest FRU text field.
-const VALUE_MAX: usize = 64;
-
-/// WRITE_ENABLED -- `FRU SET` and the write requests of `WRITE_REFUSED` are allowed (defs.rs
+/// WRITE_ENABLED -- `FRU SET` and the write requests of `WRITE_REFUSED` are allowed (appdefs.rs
 /// IPMC_APP_FRU_WRITE).
-const WRITE_ENABLED: bool = ipmc_defs::IPMC_APP_FRU_WRITE;
+const WRITE_ENABLED: bool = appdefs::IPMC_APP_FRU_WRITE;
 
 /// WRITE_REFUSED -- the (NetFn, command) pairs `IPMI` refuses while IPMC_APP_FRU_WRITE is false:
 /// the requests that write the FRU data. Storage NetFn 0Ah, Write FRU Data 12h. A developer who
@@ -102,7 +100,7 @@ pub const COMMANDS: &[Row] = &[
 /// FIELD_TEXT_MAX -- the longest text of a FRU field: 63 bytes (IPMI FRU type/length byte, 6 bits).
 /// A Chassis Manager can write a field longer than the room this IPMC reserves for it, so the
 /// worst case for the size of an answer is this, not `max_len`.
-const FIELD_TEXT_MAX: usize = 63;
+const FIELD_TEXT_MAX: usize = appdefs::IPMC_APP_FIELD_TEXT_MAX;
 
 /// help_worst_case -- bytes of the `HELP` answer without a filter: per row two blanks, the syntax
 /// padded to the longest syntax plus two, ` - `, the help sentence and the line end.
@@ -133,12 +131,14 @@ const fn fields_worst_case() -> usize {
     total
 }
 
-/// ECHO_WORST_CASE -- the echo of one pass of typed bytes (`IPMC_APP_BYTES_PER_POLL`), 3 bytes
-/// each at worst (a backspace echoes BS SP BS), which comes before an answer in the buffer. The
-/// echo is what one pass takes, not the whole line: the firmware serves at most that many bytes
-/// before the output drains, so `IPMC_APP_LINE_MAX` does not enter the buffer size (a request
-/// is quoted at most `QUOTE_MAX` bytes in an error sentence).
-pub(crate) const ECHO_WORST_CASE: usize = ipmc_defs::IPMC_APP_BYTES_PER_POLL * 3;
+/// ECHO_WORST_CASE -- the echo that comes before an answer in the buffer, the larger of the two
+/// modes, so one buffer size serves both. Full duplex: one pass of typed bytes
+/// (`IPMC_APP_BYTES_PER_POLL`), 3 bytes each at worst (a backspace echoes BS SP BS); the output
+/// drains after every pass. Half duplex: the whole line (`IPMC_APP_LINE_MAX`) and its line end.
+pub(crate) const ECHO_WORST_CASE: usize = max_of(
+    appdefs::IPMC_APP_BYTES_PER_POLL * 3,
+    appdefs::IPMC_APP_LINE_MAX + END.len(),
+);
 
 /// ANSWER_TAIL -- what follows the data lines: `OK`, a blank, `#` and a tag of `TAG_MAX` letters or
 /// digits (the longest final line), the line end, and the prompt.
@@ -213,7 +213,7 @@ pub fn respond<const N: usize>(
                 "LINE_TOO_LONG",
                 format_args!(
                     "the line is longer than {} bytes; it was dropped",
-                    ipmc_defs::IPMC_APP_LINE_MAX
+                    appdefs::IPMC_APP_LINE_MAX
                 ),
             ),
         ),
@@ -250,15 +250,27 @@ pub struct Served<'a> {
 /// serve -- takes one received byte: appends its echo to `out` and, when the byte ends a line,
 /// the answer and the prompt. The caller sends what `out` holds. The firmware logs the request
 /// from `Served::fed` and the final line of `out` from `Served::answer_at`.
+///
+/// `duplex` is the mode of the port. `Full` echoes every byte as it comes. `Half` writes nothing
+/// until the line ends, because output switches the receiver off and the rest of the request would
+/// be lost; then it echoes the line in one piece, as the editor holds it (backspaces applied). A
+/// line that cannot run (too long, bad byte, damaged) echoes as its line end alone. For a line
+/// typed without backspaces the output text is the same in both modes.
 pub fn serve<'e, const L: usize, const N: usize>(
     editor: &'e mut LineEditor<L>,
+    duplex: Duplex,
     byte: u8,
     host: &mut dyn AppHost,
     out: &mut AnswerBuf<N>,
 ) -> Served<'e> {
     let edit = editor.push(byte);
     // An echo that does not fit is lost: it is only for the person typing.
-    let _ = edit.echo.write_to(out);
+    let _ = match (duplex, &edit.fed) {
+        (Duplex::Full, _) => edit.echo.write_to(out),
+        (Duplex::Half, Fed::Nothing) => Ok(()),
+        (Duplex::Half, Fed::Line(line)) => write!(out, "{line}{END}"),
+        (Duplex::Half, _) => Echo::Newline.write_to(out),
+    };
     let answer_at = out.len();
     respond(&edit.fed, host, out);
     Served {
@@ -326,7 +338,7 @@ fn field_error(error: FieldError, field: FruField) -> Fail {
 
 /// stored -- the text of `field` as the host holds it now (nothing for an empty field).
 #[allow(clippy::result_large_err)] // Fail holds its sentence inline (no allocator); it is returned on the failure path only
-fn stored(host: &dyn AppHost, field: FruField) -> Result<AnswerBuf<VALUE_MAX>, Fail> {
+fn stored(host: &dyn AppHost, field: FruField) -> Result<AnswerBuf<FIELD_TEXT_MAX>, Fail> {
     let mut value = AnswerBuf::new();
     host.unit_field(field, &mut value)
         .map_err(|error| field_error(error, field))?;

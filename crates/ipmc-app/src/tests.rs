@@ -12,6 +12,7 @@ use ipmc_core::identity::{additional_support, DEVICE_IDENTITY};
 use ipmc_core::sensor::{PowerState, Summary};
 use ipmc_fru::{FieldError, FruField, FruStore};
 
+use crate::appdefs::Duplex;
 use crate::commands::{ipmi_request, set_field, ANSWER_NEED, ECHO_WORST_CASE};
 use crate::engine::{
     check_table, find, write_help, Fail, Row, Syntax, SyntaxError, TableError, FAIL_TEXT_MAX,
@@ -1075,15 +1076,64 @@ fn ipmi_write_fru_data_is_refused_when_writing_is_disabled() {
 /// typed -- feeds `bytes` to an editor of `N` bytes, answers each finished line on a fresh host
 /// and returns everything the device sends back, banner and prompts included.
 fn typed<const N: usize>(bytes: &[u8]) -> String {
+    typed_in::<N>(Duplex::Full, bytes)
+}
+
+/// typed_in -- `typed` on a port in the given mode.
+fn typed_in<const N: usize>(duplex: Duplex, bytes: &[u8]) -> String {
     let mut editor = LineEditor::<N>::new();
     let mut host = FakeHost::new();
     let mut out = AnswerBuf::<{ ANSWER_MAX * 4 }>::new();
     banner(&host, &mut out).unwrap();
     for byte in bytes {
-        serve(&mut editor, *byte, &mut host, &mut out);
+        serve(&mut editor, duplex, *byte, &mut host, &mut out);
     }
     assert!(!out.overflowed());
     out.as_str().to_string()
+}
+
+#[test]
+fn half_duplex_sends_nothing_before_the_line_ends_then_the_same_text() {
+    // Output switches the receiver off, so a byte written before the line end would cost the rest
+    // of the request.
+    let mut host = FakeHost::new();
+    let mut editor = LineEditor::<64>::new();
+    let mut out = AnswerBuf::<ANSWER_MAX>::new();
+    for byte in b"FRU STATEX\x08" {
+        serve(&mut editor, Duplex::Half, *byte, &mut host, &mut out);
+        assert!(out.is_empty(), "{:?}", out.as_str());
+    }
+    let served = serve(&mut editor, Duplex::Half, b'\r', &mut host, &mut out);
+    assert_eq!(served.fed, Fed::Line("FRU STATE"));
+    // The echo is the line as it ran (the erased letter is gone), and the answer starts behind it.
+    assert_eq!(served.answer_at, "FRU STATE\r\n".len());
+    assert!(out.as_str().starts_with("FRU STATE\r\nFRU_STATE: "));
+    assert!(out.as_str().ends_with("OK\r\nAPP> "));
+    // The LF of a CR LF adds nothing.
+    let len = out.len();
+    serve(&mut editor, Duplex::Half, b'\n', &mut host, &mut out);
+    assert_eq!(out.len(), len);
+    // Requests typed without a backspace read the same in both modes.
+    for input in [SESSION_INPUT, b"\r\n", b"INFO\r\nFRU SAVE\r\n"] {
+        assert_eq!(
+            typed_in::<{ ipmc_defs::IPMC_APP_LINE_MAX }>(Duplex::Half, input),
+            typed_in::<{ ipmc_defs::IPMC_APP_LINE_MAX }>(Duplex::Full, input)
+        );
+    }
+}
+
+#[test]
+fn half_duplex_answers_a_line_that_cannot_run_behind_a_bare_line_end() {
+    for (input, code) in [
+        (&b"123456789\r"[..], "LINE_TOO_LONG"),
+        (&b"IN\x01FO\r"[..], "BAD_CHAR"),
+    ] {
+        let text = typed_in::<8>(Duplex::Half, input);
+        assert!(
+            text.contains(&format!("APP> \r\nERROR {code}: ")),
+            "{text:?}"
+        );
+    }
 }
 
 /// BAD_CHAR_LINE -- the final line of a line with a byte that is not printable ASCII.
@@ -1174,7 +1224,7 @@ fn the_editor_gives_the_same_output_for_any_split_of_the_bytes() {
         banner(&host, &mut out).unwrap();
         for chunk in [&whole[..cut], &whole[cut..]] {
             for byte in chunk {
-                serve(&mut editor, *byte, &mut host, &mut out);
+                serve(&mut editor, Duplex::Full, *byte, &mut host, &mut out);
             }
         }
         assert_eq!(out.as_str(), joined, "cut {cut}");
@@ -1246,7 +1296,7 @@ fn feed_all<const N: usize>(
     let mut answers = Vec::new();
     for byte in bytes {
         let mut out = AnswerBuf::<ANSWER_MAX>::new();
-        let served = serve(editor, *byte, host, &mut out);
+        let served = serve(editor, Duplex::Full, *byte, host, &mut out);
         if served.fed != Fed::Nothing {
             let line = answer_final_line(&out, served.answer_at).unwrap_or("(none)");
             answers.push(line.to_string());
@@ -1405,9 +1455,8 @@ fn respond_writes_nothing_for_nothing_and_the_prompt_for_an_empty_line() {
 #[test]
 fn the_longest_answers_fit_the_answer_buffer_with_room_for_the_echo() {
     let mut host = FakeHost::new();
-    // The echo of a full pass of typed bytes (3 bytes each at worst) comes before an answer, the
-    // prompt and the line end after it.
-    let echo = ipmc_defs::IPMC_APP_BYTES_PER_POLL * 3;
+    // The longest echo of either mode comes before an answer, the prompt and the line end after it.
+    let echo = ECHO_WORST_CASE;
     let after = PROMPT.len() + 2;
     let longest = ["HELP", "FRU FIELDS", "#abcdefgh IPMI 06 01", "STATUS"]
         .iter()

@@ -24,7 +24,8 @@ class FakeTransport:
     `sync` records that the client synchronised and returns `sync_ok`.
     """
 
-    def __init__(self, answers, available=(), echo=True, sync_ok=True):
+    def __init__(self, answers, available=(), echo=True, sync_ok=True, prompt_ok=True):
+        self._prompt_ok = prompt_ok
         self.written = []
         self.events = []
         self.syncs = 0
@@ -41,6 +42,12 @@ class FakeTransport:
         self.events.append("sync")
         self._prompt_read = self._sync_ok
         return self._sync_ok
+
+    def read_prompt(self, prompt):
+        assert prompt == app_cli.DEVICE_PROMPT
+        self.events.append("prompt")
+        self._prompt_read = self._prompt_ok
+        return self._prompt_ok
 
     def write(self, data):
         self.written.append(data)
@@ -146,7 +153,15 @@ class SyncTests(unittest.TestCase):
         client = app_cli.Client(transport, use_tags=False)
         client.request("A")
         client.request("B")
-        self.assertEqual(transport.events, ["sync", "write", "write"])
+        # The second request waits for the prompt: a half-duplex port is deaf until it is out.
+        self.assertEqual(transport.events, ["sync", "write", "prompt", "write"])
+
+    def test_a_prompt_that_does_not_come_after_an_answer_makes_the_client_sync(self):
+        transport = FakeTransport(["OK", "OK"], prompt_ok=False)
+        client = app_cli.Client(transport, use_tags=False)
+        self.assertTrue(client.request("A").ok)
+        self.assertTrue(client.request("B").ok)
+        self.assertEqual(transport.events, ["sync", "write", "prompt", "sync", "write"])
 
     def test_without_tags_the_echo_of_ok_is_not_its_answer(self):
         # The request `OK` is echoed as `APP> OK`; the answer is the ERROR line behind it.

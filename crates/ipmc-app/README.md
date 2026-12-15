@@ -2,10 +2,13 @@
 
 The application port protocol of the IPMC: what a payload CPU on the application UART (APP_UART,
 USART1, PB6 TX and PB7 RX) can ask the IPMC, and how the IPMC answers. One text for a person at a
-terminal and a payload CPU alike: the prompt `APP> `, an echo of what is typed, then for each
+terminal and a payload CPU alike: the prompt `APP> `, an echo of the request, then for each
 request zero or more `KEY: value` data lines and one final line, `OK` or
 `ERROR <CODE>: <sentence>`.
 
+- `src/appdefs.rs` holds every setting of the port (baud rate, half or full duplex, buffers, prompt,
+  limits). Edit it first. The port is half duplex by default: it does not listen while it sends, so a
+  payload waits for the prompt before the next request. The file says why.
 - The format, the parsing rule for a payload CPU, a session and the recipe for a new command are
   the module comment of `src/lib.rs`; read that page first.
 - `src/engine.rs` is the command engine (syntax strings `FRU SET [FIELD] {VALUE...}`, matching,

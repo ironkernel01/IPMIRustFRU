@@ -496,6 +496,7 @@ pub fn parts(flash: RamFlash) -> (BoardParts<Sim>, SystemParts<Sim>, Handles) {
         ipmb: Rc::default(),
     };
     handles.straps.set(GOLDEN_RAW);
+    handles.app.set_duplex(ipmc_defs::IPMC_APP_DUPLEX);
     let ipmb = SimIpmb {
         state: Rc::clone(&handles.ipmb),
         ..SimIpmb::default()

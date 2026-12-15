@@ -326,6 +326,7 @@ mod tests {
         } else {
             "release"
         };
+        let duplex = crate::app_port::DUPLEX_WORD;
         let expected = std::format!(
             "FRU log: no stored image, built image in use\n\n{} v0.1.0 (ipmc-core v{})\n\
 Image:        v0.1.0, 143456 bytes, SHA-256 bd7855a1c66ee421\n\
@@ -344,7 +345,7 @@ GA parity:    OK\n\
 NVMRO:        deasserted (forced by defs.rs)\n\
 Self test:    55h 00h (passed)\n\
 BOOTLOADER pin: 0\n\
-App port:     SIM 115200 8N1, RTS/CTS off\n\
+App port:     SIM 115200 8N1, {duplex} duplex, RTS/CTS off\n\
 Type HELP or ? for commands.\n\
 event: power Off -> PowerOnRequested\n\
 CLI> ",

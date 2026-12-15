@@ -870,9 +870,10 @@ fn print_app_port<B: Board>(con: &mut impl ConsoleText) {
     if app_port::ENABLED {
         out!(
             con,
-            "App port:     {} {} 8N1, RTS/CTS {}\n",
+            "App port:     {} {} 8N1, {} duplex, RTS/CTS {}\n",
             B::APP_UART_PERIPHERAL,
             ipmc_defs::IPMC_APP_UART_BAUD,
+            app_port::DUPLEX_WORD,
             if ipmc_defs::IPMC_APP_UART_FLOW {
                 "on"
             } else {
@@ -924,7 +925,7 @@ fn print_ga(con: &mut impl ConsoleText, g: &AddrInfo) {
 const UART_VALUE_COLUMN: usize = 14;
 
 /// print_uart -- one line with the failure counters and the free TX bytes of a port; `name` is the
-/// name the firmware prints for the UART (defs.rs IPMC_CONSOLE_UART_NAME and IPMC_APP_UART_NAME).
+/// name the firmware prints for the UART (defs.rs IPMC_CONSOLE_UART_NAME, appdefs.rs IPMC_APP_UART_NAME).
 fn print_uart(con: &mut impl ConsoleText, name: &str, e: SerialCounters, tx_free: usize) {
     // `<name> UART:` padded to UART_VALUE_COLUMN (at least one space).
     let pad = UART_VALUE_COLUMN

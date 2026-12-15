@@ -16,7 +16,9 @@ The parsing rule this client follows (the rule a payload CPU follows): skip line
 
 The client keeps in step with the IPMC's prompt. Before its first request, and before the next
 one after a request that timed out (no answer, or a line that did not end), it sends one CR and
-reads until the prompt arrives (`Transport.sync`, bounded by the answer timeout). A line counts as
+reads until the prompt arrives (`Transport.sync`, bounded by the answer timeout). Before every other
+request it reads the prompt that ends the previous answer: the port is half duplex by default
+(appdefs.rs IPMC_APP_DUPLEX) and does not listen until the prompt is out. A line counts as
 the echo of a request only when it starts with the prompt followed by exactly the request text;
 without tags a final line is trusted only after that echo (or when it is one of the untagged
 errors of a lost request), so the echo of a request such as `OK` is never taken for its answer.
@@ -42,7 +44,7 @@ REQUEST_END = b"\r\n"
 # prompt alone.
 SYNC_REQUEST = b"\r"
 # The prompt the IPMC prints after the banner and after every answer; it also starts the echo line
-# (defs.rs IPMC_APP_PROMPT, read through app_settings).
+# (appdefs.rs IPMC_APP_PROMPT, read through app_settings).
 DEVICE_PROMPT = app_settings.prompt()
 # A tag is `#` and 1 to 8 letters or digits, then a space (crates/ipmc-app/src/engine.rs).
 TAG_PATTERN = re.compile(r"^#[A-Za-z0-9]{1,8} ")
@@ -76,6 +78,11 @@ class SerialTransport:
         empty line with the prompt alone). True when the prompt came before the timeout."""
         self._serial.reset_input_buffer()
         self.write(SYNC_REQUEST)
+        return self.read_prompt(prompt)
+
+    def read_prompt(self, prompt):
+        """Reads until the prompt arrives (it follows every answer). True when it came before the
+        timeout."""
         expected = prompt.encode("ascii")
         got = self._serial.read_until(expected, app_settings.SYNC_READ_MAX)
         return got.endswith(expected)
@@ -183,36 +190,37 @@ class Client:
                 f"a request is longer than {app_settings.line_max()} bytes"
                 f"{' with its tag' if self._use_tags else ''}"
             )
-        # sync reads the prompt, so the echo of the request sent right after it arrives without
-        # the prompt in front.
-        after_sync = self._needs_sync
-        if self._needs_sync:
+        # The prompt that ends the previous answer says the IPMC listens again. When it does not
+        # come, or there was no answer, sync asks for one.
+        if self._needs_sync or not self._transport.read_prompt(DEVICE_PROMPT):
+            self._needs_sync = True
             if not self._transport.sync(DEVICE_PROMPT):
                 return None
             self._needs_sync = False
         tag = self._next_tag() if self._use_tags else None
         text = f"#{tag} {line}" if tag else line
         self._transport.write(text.encode("ascii") + REQUEST_END)
-        answer = self._read_answer(tag, text, after_sync)
+        # The prompt was read, so the echo of the request arrives without the prompt in front.
+        answer = self._read_answer(tag, text, after_prompt=True)
         if answer is None:
             self._needs_sync = True
         return answer
 
-    def _read_answer(self, tag, text, after_sync=False):
+    def _read_answer(self, tag, text, after_prompt=False):
         """Reads lines until the final line of the answer to the request `text` (tag `tag`).
 
-        `after_sync`: the prompt before this request was read by `sync`, so the first line is
-        the bare echo of `text`.
+        `after_prompt`: the prompt before this request was read, so the first line is the bare
+        echo of `text`.
         """
         collected = []
         echoed = False
-        bare_echo = after_sync
+        bare_echo = after_prompt
         while True:
             received = self._transport.read_line()
             if received is None:
                 return None
             if bare_echo and received:
-                # The first line after a sync: the echo of the request when it equals it.
+                # The first line after the prompt: the echo of the request when it equals it.
                 bare_echo = False
                 if received == text:
                     echoed = True

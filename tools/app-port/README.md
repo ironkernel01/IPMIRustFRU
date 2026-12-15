@@ -27,7 +27,7 @@ $py = "tools\python-ipmi\.venv\Scripts\python.exe"
 & $py tools\app-port\app_cli.py --port COM5 --raw    # a terminal: keys go to the port, Ctrl+] ends
 ```
 
-Options: `--baud` (default `IPMC_APP_UART_BAUD` of `crates/ipmc-defs/src/defs.rs`), `--timeout` (seconds to
+Options: `--baud` (default `IPMC_APP_UART_BAUD` of `crates/ipmc-app/src/appdefs.rs`), `--timeout` (seconds to
 wait for an answer line), `--no-tags` (send requests without a tag), `--raw` (a terminal, see
 below). Each request carries a tag (`#t5a31 STATUS`); the IPMC puts it on the final line
 (`OK #t5a31`) and the client skips an answer with another tag. The tags of a run count up from a
@@ -36,7 +36,9 @@ value taken from the clock, so a late answer of an earlier run is not matched. A
 read it) ends the answer of the request in progress and is printed. The client clears the bytes
 waiting in the port when it opens it.
 
-The client keeps in step with the prompt (`IPMC_APP_PROMPT` of `defs.rs`): before its first
+The client keeps in step with the prompt (`IPMC_APP_PROMPT` of `appdefs.rs`). It reads the prompt that ends an
+answer before it sends the next request, because the port is half duplex by default
+(`IPMC_APP_DUPLEX`) and does not listen until the prompt is out. Before its first
 request, and before the next one after a request that timed out or ended in a partial line, it
 sends one CR and reads until the prompt arrives (bounded by the answer timeout). A line is the
 echo of a request only when it starts with the prompt followed by exactly the request text;
@@ -47,7 +49,7 @@ The client follows the parsing rule of the protocol: skip the lines that start w
 (prompt and echo), collect `KEY: value` lines, end the answer at the first line that is `OK`,
 starts with `OK ` or starts with `ERROR `. It prints the data lines and the final line of each
 answer. `--raw` passes every key to the port and every received byte to the screen, like a
-terminal program (Windows console; Ctrl+] ends it).
+terminal program; in half duplex the letters appear when the line ends (Windows console; Ctrl+] ends it).
 
 The exit status is 0 when every answer is `OK`, 1 for an `ERROR` answer or no answer, 2 for a
 request, tag included, longer than `IPMC_APP_LINE_MAX` or holding a character that is not ASCII
@@ -56,7 +58,7 @@ request, tag included, longer than `IPMC_APP_LINE_MAX` or holding a character th
 ## Settings
 
 `app_settings.py` holds every value the tool chooses (default port, answer timeout, tag
-form). The baud rate and the line limit come from `crates/ipmc-defs/src/defs.rs`, so the tool and the
+form). The baud rate and the line limit come from `crates/ipmc-app/src/appdefs.rs`, so the tool and the
 IPMC agree.
 
 ## Tests

@@ -1,7 +1,8 @@
-"""defs.py - the one Python reader of the IPMC build configuration, crates/ipmc-defs/src/defs.rs.
+"""defs.py - the one Python reader of the IPMC build configuration: crates/ipmc-defs/src/defs.rs and
+the application port settings in crates/ipmc-app/src/appdefs.rs.
 
 `read(path=None)` returns {NAME: value} for every `pub const NAME: T = value;` item of the file
-(default: crates/ipmc-defs/src/defs.rs). A value is an int (decimal, 0x hex, `_` separators
+(default: both files together, as ipmc-defs mounts them). A value is an int (decimal, 0x hex, `_` separators
 allowed, a leading minus), a bool, a str (a "text" literal), a bare earlier NAME (resolved) or
 an enum variant (`Type::Variant`, returned as the variant name string). Everything else in the
 file is a comment, an attribute, an enum body or a blank line. rustfmt wraps a long value onto
@@ -17,7 +18,10 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_PATH = Path(__file__).resolve().parents[1] / "crates" / "ipmc-defs" / "src" / "defs.rs"
+_CRATES = Path(__file__).resolve().parents[1] / "crates"
+DEFAULT_PATH = _CRATES / "ipmc-defs" / "src" / "defs.rs"
+# The application port settings: read together with DEFAULT_PATH, and only with it.
+APP_PATH = _CRATES / "ipmc-app" / "src" / "appdefs.rs"
 
 _CONST = re.compile(r"pub const (\w+): (&str|bool|[ui](?:8|16|32|64)|usize|\w+) = (.+);$")
 _INT = re.compile(r"-?(?:0x[0-9A-Fa-f_]+|[0-9][0-9_]*)$")
@@ -66,12 +70,23 @@ TIER_NAMES = (
 
 
 def read(path=None, tier=1):
-    """{NAME: value} of the defs file at `path` (default: the repository's defs.rs); the six
-    TIER_NAMES are added as the `_T<tier>` variant, 1..=3."""
+    """{NAME: value} of the defs file at `path` (default, or DEFAULT_PATH itself: the repository's
+    defs.rs and appdefs.rs; a name in both is an error); the six TIER_NAMES are added as the `_T<tier>` variant, 1..=3."""
     if tier not in (1, 2, 3):
         raise DefsError(f"tier must be 1, 2 or 3, not {tier}")
     path = Path(path) if path else DEFAULT_PATH
     values = {}
+    _read_file(path, values)
+    if path == DEFAULT_PATH:
+        _read_file(APP_PATH, values)
+    for name in TIER_NAMES:
+        if f"{name}_T{tier}" in values:
+            values[name] = values[f"{name}_T{tier}"]
+    return values
+
+
+def _read_file(path, values):
+    """Adds every const of the defs file at `path` to `values`."""
     in_enum = False
     lines = path.read_text(encoding="utf-8").splitlines()
     skip = False
@@ -106,10 +121,6 @@ def read(path=None, tier=1):
         values[name] = _value(text.strip(), type_name, values, where)
     if in_enum:
         raise DefsError(f"{path}: enum not closed")
-    for name in TIER_NAMES:
-        if f"{name}_T{tier}" in values:
-            values[name] = values[f"{name}_T{tier}"]
-    return values
 
 
 def get(name, default, path=None):
@@ -126,7 +137,7 @@ def main(argv):
     values = read()
     for name in argv:
         if name not in values:
-            sys.exit(f"defs.py: {name} is not in {DEFAULT_PATH}")
+            sys.exit(f"defs.py: {name} is not in {DEFAULT_PATH} or {APP_PATH}")
         print(values[name])
     return 0
 
