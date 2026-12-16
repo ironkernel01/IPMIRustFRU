@@ -1,28 +1,35 @@
-"""nucleo_wiring.py - the board pictures of stm32f401_usage_guide.md.
+"""nucleo_wiring.py - the board pictures of ipmc_fru_stm32f401_eval_usage_guide.md and ipmc_eval_board_1pager.md.
 
-    python -I Documentation/diagrams/src/nucleo_wiring.py
+    Documentation/diagrams/.venv/Scripts/python.exe Documentation/diagrams/src/nucleo_wiring.py [onepager]
 
-Draws the NUCLEO-F401RE (MB1136) headers to scale and marks the bench connections, then renders
-each sheet with headless Chrome to Documentation/images/usage_guide/. Connector positions and pin
-signals follow UM1724 Rev 17 Figure 3 (top layout) and Figure 17 (NUCLEO-F401RE). The Aardvark sheet
-follows its user manual, sections 2.1 (pin order) and 2.6 (size). IronKernel's own drawings: no
-vendor artwork is copied.
+Marks the bench connections on the MB1136 board picture of ST UM1724 Rev 17 Figure 1 (STMicroelectronics),
+then renders each sheet with headless Chrome to Documentation/images/. PyMuPDF reads the picture from the manual in
+local_only/References; the manual itself stays local. `onepager` draws only system.png and wiring.png, which both
+documents use. Pin signals follow UM1724 Figure 17 (NUCLEO-F401RE). The Aardvark sheet follows its user manual,
+sections 2.1 (pin order) and 2.6 (size), and is IronKernel's own drawing.
 """
+import base64
+import functools
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / "images" / "usage_guide"
+ONEPAGER = OUT.parent / "onepager"
 CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 BLUE, RED, GREEN, ORANGE, PURPLE, INK = "#1381ee", "#d6336c", "#2b8a3e", "#e8590c", "#7048e8", "#242424"
 P = 29.2  # header pitch, pixels (2.54 mm)
 
-# header: x, y of the first listed pin, signals from top to bottom as (pin number, name)
+# header: x, y of the first listed pin, signals from top to bottom as (pin number, name); read off the board picture
 CN5 = (679, 372, list(zip(range(10, 0, -1), ["D15", "D14", "AVDD", "GND", "D13", "D12", "D11", "D10", "D9", "D8"])))
-CN9 = (679, 680, list(zip(range(8, 0, -1), ["D7", "D6", "D5", "D4", "D3", "D2", "D1", "D0"])))
-CN6 = (124, 476, list(zip(range(1, 9), ["NC", "IOREF", "RESET", "3V3", "5V", "GND", "GND", "VIN"])))
-CN8 = (124, 738, list(zip(range(1, 7), ["A0", "A1", "A2", "A3", "A4", "A5"])))
+CN9 = (677, 684, list(zip(range(8, 0, -1), ["D7", "D6", "D5", "D4", "D3", "D2", "D1", "D0"])))
+CN6 = (107, 473, list(zip(range(1, 9), ["NC", "IOREF", "RESET", "3V3", "5V", "GND", "GND", "VIN"])))
+# The picture of UM1724 Figure 1: its size and the socket centres the flyer sheets use, in its own pixels.
+PHOTO_W, PHOTO_H = 973, 1147
+PHOTO = {"D15": (838, 471), "D14": (838, 507), "D7": (836, 852), "D6": (836, 887), "D4": (835, 959),
+         "GND": (138, 774), "USB": (660, 8)}
 
 
 def text(x, y, s, size=15, color=INK, anchor="start", weight=400):
@@ -36,45 +43,33 @@ def label(x, y, s, size, color, anchor, weight=700):
         "<text ", '<text stroke="#fff" stroke-width="6" stroke-linejoin="round" paint-order="stroke" ', 1)
 
 
-def labels():
-    """The signal names beside the headers; drawn after the wires."""
-    s = []
-    for (x, y, pins), side in ((CN5, -1), (CN9, -1), (CN6, 1), (CN8, 1)):
-        for i, (_, sig) in enumerate(pins):
-            s.append(label(x + side * 22, y + i * P + 5, sig, 14, "#4a545e", "end" if side < 0 else "start", 400))
-    return "".join(s)
-
-
 def pin(header, number):
     x, y, pins = header
     return x, y + P * [n for n, _ in pins].index(number)
 
 
+@functools.cache
+def photo():
+    """The MB1136 board picture of UM1724 Figure 1 as an SVG image."""
+    import pymupdf
+    manual = OUT.parents[2] / "local_only/References/um1724-stm32-nucleo64-boards-mb1136-stmicroelectronics.pdf"
+    doc = pymupdf.open(manual)
+    image = next(i for i in doc[0].get_images() if (i[2], i[3]) == (PHOTO_W, PHOTO_H))
+    data = base64.b64encode(pymupdf.Pixmap(doc, image[0]).tobytes("png")).decode()
+    return f'<image width="{PHOTO_W}" height="{PHOTO_H}" href="data:image/png;base64,{data}"/>'
+
+
 def board():
-    s = ['<path d="M6 10 H798 V290 H6 Z" fill="#fff" stroke="#8a94a0" stroke-width="2"/>',
-         '<path d="M6 304 H798 V918 H690 L654 942 H156 V918 H6 Z" fill="#fff" stroke="#8a94a0" stroke-width="2"/>',
-         '<rect x="486" y="-12" width="124" height="112" rx="4" fill="#c9ced6" stroke="#6b7580"/>',
-         text(548, 50, "CN1 USB", 16, INK, "middle", 700), text(548, 70, "ST-LINK", 13, INK, "middle")]
-    for cx, name, what, fill in ((312, "B1", "USER", BLUE), (498, "B2", "RESET", "#222")):
-        s += [f'<rect x="{cx-38}" y="312" width="76" height="72" fill="#dfe3e8" stroke="#6b7580"/>',
-              f'<circle cx="{cx}" cy="348" r="22" fill="{fill}"/>',
-              text(cx, 404, f"{name} {what}", 14, INK, "middle", 700)]
-    s += ['<rect x="318" y="612" width="138" height="138" rx="4" fill="#2c3138"/>',
-          text(387, 676, "STM32F401RE", 14, "#fff", "middle", 700), text(387, 696, "U5", 13, "#cfd6de", "middle"),
-          text(400, 868, "NUCLEO-F401RE", 22, "#8a94a0", "middle", 700),
-          text(400, 890, "MB1136, top view, USB connector up", 13, "#8a94a0", "middle")]
-    for x0, name in ((38, "CN7"), (738, "CN10")):
-        s.append(f'<rect x="{x0-15}" y="347" width="58" height="{P*19:.0f}" fill="#eef1f4" stroke="#9aa4ae"/>')
-        s += [f'<rect x="{x0+c*P-6:.1f}" y="{362+r*P-6:.1f}" width="12" height="12" fill="#b9c1c9"/>'
-              for r in range(19) for c in range(2)]
-        s.append(text(x0 + 14, 336, name, 14, "#6b7580", "middle", 700))
-    for x, y, pins in (CN5, CN9, CN6, CN8):
-        s.append(f'<rect x="{x-14}" y="{y-14}" width="28" height="{P*len(pins):.0f}" fill="#30363d"/>')
-        for i in range(len(pins)):
-            cy = y + i * P
-            s.append(f'<rect x="{x-6}" y="{cy-6:.1f}" width="12" height="12" fill="#0d1117" stroke="#8a94a0"/>')
-    s += [text(679, 352, "CN5", 14, INK, "middle", 700), text(679, 912, "CN9", 14, INK, "middle", 700),
-          text(124, 456, "CN6", 14, INK, "middle", 700), text(124, 914, "CN8", 14, INK, "middle", 700)]
+    """The picture at the header pitch P, placed so that the sockets sit at CN5, CN9 and CN6."""
+    return f'<g transform="translate(-6.5 -13) scale(0.818)">{photo()}</g>'
+
+
+def names(*items):
+    """Signal names in colour blocks, left of CN5 and CN9, right of CN6: (header, pin number, colour)."""
+    s = []
+    for header, number, color in items:
+        x, y = pin(header, number)
+        s.append(pill(x + 22 if header is CN6 else x - 92, y, dict(header[2])[number], color, 50, 17))
     return "".join(s)
 
 
@@ -96,7 +91,7 @@ def wire(points, color, width=4):
 
 def jumper():
     (x, a), (_, b) = pin(CN9, 7), pin(CN9, 5)
-    out = x - 100
+    out = x - 46
     return (f'<path d="M{x} {a:.1f} C{out} {a:.1f} {out} {b:.1f} {x} {b:.1f}" fill="none" stroke="{ORANGE}" stroke-width="6"/>'
             + ring(x, a, ORANGE) + ring(x, b, ORANGE))
 
@@ -117,16 +112,17 @@ def adapter(x, y, title, scl, sda, gnd):
     return box, "".join(s), pos
 
 
-def sheet(name, width, height, body, title):
+def sheet(name, width, height, body, title=None, out=OUT, scale=2):
+    head = f'<rect width="100%" height="46" fill="{BLUE}"/>{text(18, 31, title, 20, "#fff", weight=700)}' if title else ""
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
            f'font-family="Segoe UI, Arial, sans-serif"><rect width="100%" height="100%" fill="#fff"/>'
-           f'<rect width="100%" height="46" fill="{BLUE}"/>{text(18, 31, title, 20, "#fff", weight=700)}{body}</svg>')
+           f'{head}{body}</svg>')
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         page = pathlib.Path(tmp) / "sheet.html"
         page.write_text(f"<!DOCTYPE html><meta charset='utf-8'><body style='margin:0'>{svg}", encoding="utf-8")
-        subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
+        subprocess.run([CHROME, "--headless", "--disable-gpu", "--hide-scrollbars", f"--force-device-scale-factor={scale}",
                         f"--user-data-dir={os.path.join(tmp, 'profile')}", f"--window-size={width},{height}",
-                        f"--screenshot={OUT / name}", page.as_uri()], check=True, capture_output=True, timeout=90)
+                        f"--screenshot={out / name}", page.as_uri()], check=True, capture_output=True, timeout=90)
     print(name)
 
 
@@ -216,6 +212,52 @@ def chassis_manager():
     sheet("chassis_manager_options.png", 1340, 634, "".join(s), "Who plays the Chassis Manager on the bench")
 
 
+def pill(x, y, s, color, width, size=36):
+    """White text on a colour block, readable on the board picture; x is the left edge, y the centre."""
+    return (f'<rect x="{x}" y="{y-size*0.64:.0f}" width="{width}" height="{size*1.28:.0f}" rx="8" fill="{color}" stroke="#fff" stroke-width="3"/>'
+            + text(x + width / 2, y + size * 0.35, s, size, "#fff", "middle", 700))
+
+
+def cased(points, color, width):
+    """A wire with a white edge, so it stands out from the board picture."""
+    return wire(points, "#fff", width + 6) + wire(points, color, width)
+
+
+def onepager():
+    """The system picture (front) and the wiring picture (back) of the flyer: few words, large type."""
+    ONEPAGER.mkdir(parents=True, exist_ok=True)
+    k, bx, by = 0.385, 480, 34
+    at = {name: (bx + k * x, by + k * y) for name, (x, y) in PHOTO.items()}
+
+    def unit_box(x, y, w, h, title, lines, fill, color):
+        return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{fill}" stroke="{color}" stroke-width="3"/>'
+                + text(x + w / 2, y + 38, title, 24, INK, "middle", 700)
+                + "".join(text(x + w / 2, y + 70 + i * 26, line, 19, INK, "middle") for i, line in enumerate(lines)))
+
+    (ax, ay), (cx, cy), (ux, uy) = at["D15"], at["D7"], at["USB"]
+    s = [f'<g transform="translate({bx} {by}) scale({k})">{photo()}</g>',
+         unit_box(8, 30, 320, 190, "Your PC", ["FRU command line", "firmware update", "bus capture for Wireshark", "board power"], "#e8f2fd", BLUE),
+         wire([(328, 70), (400, 70), (400, 14), (ux, 14), (ux, uy)], "#4a545e", 6), label(412, 48, "USB", 20, "#4a545e", "start"),
+         unit_box(1010, ay - 60, 330, 250, "Chassis Manager", ["your external unit, or a PC", "with a USB-to-I2C adapter", "", "reads identity, FRU data,", "sensors and health"], "#eef8f0", GREEN),
+         cased([(ax, ay), (1008, ay)], BLUE, 6), cased([(cx, cy), (1008, cy)], PURPLE, 6), ring(ax, ay, BLUE), ring(cx, cy, PURPLE),
+         label(934, ay - 14, "IPMI-A", 20, BLUE, "middle"), label(934, cy - 14, "IPMI-B", 20, PURPLE, "middle"),
+         unit_box(8, 280, 320, 162, "Payload (optional)", ["power good, fault and reset", "inputs; supply rails,", "simulated by default"], "#fff4e6", ORANGE),
+         wire([(328, 361), (bx, 361)], ORANGE, 6)]
+    sheet("system.png", 1350, 482, "".join(s), out=ONEPAGER, scale=1.5)
+
+    (sx, sy), (dx, dy), (gx, gy), (px, py), (ex, ey) = (PHOTO[n] for n in ("D15", "D14", "GND", "D6", "D4"))
+    s = [photo(), '<rect x="1070" y="400" width="310" height="300" rx="12" fill="#f6f8fa" stroke="#6b7580" stroke-width="4"/>',
+         text(1225, 450, "Bus adapter", 38, INK, "middle", 700)]
+    s += [cased([(sx, sy), (1030, sy), (1030, 510), (1090, 510)], BLUE, 9), cased([(dx, dy), (1005, dy), (1005, 585), (1090, 585)], GREEN, 9),
+          cased([(gx, gy), (-30, gy), (-30, 1185), (1030, 1185), (1030, 660), (1090, 660)], INK, 9),
+          cased([(px, py), (760, py), (760, ey), (ex, ey)], ORANGE, 10)]
+    s += [text(1108, y + 13, name, 37, color, weight=700) for y, name, color in ((510, "SCL (pin 1)", BLUE), (585, "SDA (pin 3)", GREEN), (660, "GND (pin 2)", INK))]
+    s += [pill(690, sy - 14, "D15", BLUE, 92), pill(690, dy + 14, "D14", GREEN, 92), pill(182, gy, "GND: CN6 pin 6", INK, 290),
+          pill(675, py - 18, "D6", ORANGE, 70), pill(675, ey + 18, "D4", ORANGE, 70), pill(490, (py + ey) / 2 + 118, "Power jumper", ORANGE, 255)]
+    s += [ring(*PHOTO[n], c).replace('r="13"', 'r="19"').replace('r="4"', 'r="6"') for n, c in (("D15", BLUE), ("D14", GREEN), ("GND", INK), ("D6", ORANGE), ("D4", ORANGE))]
+    sheet("wiring.png", 1440, 1215, group(45, 8, "".join(s)), out=ONEPAGER, scale=1.25)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     body = board() + jumper()
@@ -227,35 +269,28 @@ def main():
     body += callout(CN9, 5, ORANGE, 850, 786, "JUMPER end 2: CN9 pin 5", "D4, PWR_EN output")
     body += callout(CN6, 6, INK, -340, 560, "GND for IPMI-A: CN6 pin 6", "any GND pin is the same net")
     body += callout(CN6, 7, INK, -340, 640, "GND for IPMI-B: CN6 pin 7", "")
-    body += tag(850, 20, "#6b7580", "USB: power, console, flashing", "CN1, Mini-B cable to the PC") + wire([(610, 45), (850, 45)], "#6b7580", 3)
-    body += tag(850, 220, "#6b7580", "RESET button: B2 (black)", "restarts the board") + wire([(536, 345), (850, 245)], "#6b7580", 3)
-    body += labels() + marks((CN9, 7, ORANGE), (CN9, 5, ORANGE), (CN5, 10, BLUE), (CN5, 9, GREEN), (CN9, 8, PURPLE), (CN9, 6, RED), (CN6, 6, INK), (CN6, 7, INK))
-    sheet("board_map.png", 1540, 1060, group(365, 82, body), "NUCLEO-F401RE: where every bench wire goes")
+    body += tag(850, 20, "#6b7580", "USB: power, console, flashing", "CN1, Mini-B cable to the PC") + wire([(572, 45), (850, 45)], "#6b7580", 3)
+    body += tag(850, 220, "#6b7580", "RESET button: B2 (black)", "restarts the board") + wire([(492, 338), (850, 245)], "#6b7580", 3)
+    body += marks((CN9, 7, ORANGE), (CN9, 5, ORANGE), (CN5, 10, BLUE), (CN5, 9, GREEN), (CN9, 8, PURPLE), (CN9, 6, RED), (CN6, 6, INK), (CN6, 7, INK))
+    sheet("board_map.png", 1540, 1060, group(365, 82, body), "NUCLEO-F401RE: where every bench wire goes", scale=1.25)
 
-    for dual, name, title in ((False, "wiring_ipmi_a.png", "Step 1 (start here): IPMI-A only, with the power jumper"),
-                              (True, "wiring_ipmi_ab.png", "Step 2 (after IPMI-A is validated): IPMI-A and IPMI-B")):
-        body = board()
-        box, names, p = adapter(930, 330, "IPMI-A adapter (10-pin)", BLUE, GREEN, INK)
-        (cx, cy), (dx, dy), (gx, gy) = pin(CN5, 10), pin(CN5, 9), pin(CN6, 6)
-        body += box
-        body += wire([(cx, cy), (870, cy), (870, p[1][1]), p[1]], BLUE) + wire([(dx, dy), (890, dy), (890, p[3][1]), p[3]], GREEN)
-        body += wire([(gx, gy), (230, gy), (230, 985), (1230, 985), (1230, p[2][1]), p[2]], INK)
-        points = [(CN5, 10, BLUE), (CN5, 9, GREEN), (CN6, 6, INK)]
-        if dual:
-            box, more, q = adapter(930, 640, "IPMI-B adapter (10-pin)", PURPLE, RED, INK)
-            (ax, ay), (bx, by), (hx, hy) = pin(CN9, 8), pin(CN9, 6), pin(CN6, 7)
-            names += more
-            body += box + wire([(ax, ay), (850, ay), (850, q[1][1]), q[1]], PURPLE)
-            body += wire([(bx, by), (870, by), (870, q[3][1]), q[3]], RED)
-            body += wire([(hx, hy), (210, hy), (210, 1005), (1250, 1005), (1250, q[2][1]), q[2]], INK)
-            points += [(CN9, 8, PURPLE), (CN9, 6, RED), (CN6, 7, INK)]
+    used = [(CN5, 10, BLUE), (CN5, 9, GREEN), (CN6, 6, INK), (CN6, 7, INK), (CN9, 8, PURPLE), (CN9, 6, RED)]
+    ends = [(CN9, 7, ORANGE), (CN9, 5, ORANGE)]
+    box, text_a, p = adapter(930, 330, "IPMI-A adapter (10-pin)", BLUE, GREEN, INK)
+    body = board() + box
+    box, text_b, q = adapter(930, 640, "IPMI-B adapter (10-pin)", PURPLE, RED, INK)
+    body += box
+    for (header, number, color), end, lane in zip(used, (p[1], p[3], p[2], q[2], q[1], q[3]), (870, 890, 1250, 1230, 850, 870)):
+        x, y = pin(header, number)
+        if header is CN6:  # round the board, so that the ground wires do not cross it
+            out, low = (-40, 985) if number == 6 else (-20, 965)
+            body += cased([(x, y), (out, y), (out, low), (lane, low), (lane, end[1]), end], color, 4)
         else:
-            body += tag(860, 700, ORANGE, "Required jumper: D4 to D6", "CN9 pin 5 (PWR_EN) to CN9 pin 7 (PGOOD)", 320)
-            body += wire([(604, pin(CN9, 6)[1]), (580, pin(CN9, 6)[1]), (580, 960), (840, 960), (840, 725), (860, 725)], ORANGE, 2)
-        body += jumper() + labels() + names + marks(*points)
-        sheet(name, 1340, 1120, group(45, 82, body), title)
+            body += cased([(x, y), (lane, y), (lane, end[1]), end], color, 4)
+    body += jumper() + text_a + text_b + names(*used, *ends) + marks(*used)
+    sheet("wiring_ipmi_ab.png", 1340, 1120, group(65, 82, body), "Step 2 (after IPMI-A is validated): IPMI-A and IPMI-B", scale=1.25)
 
-    zoom = board() + jumper() + labels()
+    zoom = board() + jumper() + names(*ends, (CN9, 6, RED))
     body = f'<svg x="0" y="46" width="560" height="620" viewBox="530 640 280 310">{zoom}</svg>'
     body += tag(590, 110, ORANGE, "One end: D6 (CN9 pin 7)", "PGOOD, the power-good input", 400)
     body += tag(590, 180, ORANGE, "Other end: D4 (CN9 pin 5)", "PWR_EN, the power-enable output", 400)
@@ -269,4 +304,9 @@ def main():
     chassis_manager()
 
 
-main()
+if __name__ == "__main__":
+    if sys.argv[1:] == ["onepager"]:
+        onepager()
+    else:
+        main()
+        onepager()

@@ -44,7 +44,7 @@ Browse the [documentation index](Documentation/README.md) for the documents and 
 | Document | PDF | Editable source | Contents |
 |---|---|---|---|
 | NUCLEO demo and product brief | [Download PDF](Documentation/ipmc_product_brief.pdf) | [Markdown](Documentation/ipmc_product_brief.md) | Features, wiring, loading, license choices, prices and the complete VITA command-support matrix |
-| NUCLEO-F401RE usage guide | [Download PDF](Documentation/stm32f401_usage_guide.pdf) | [Markdown](Documentation/stm32f401_usage_guide.md) | Wiring pictures, FRU command line with screenshots, firmware update, debugging and support captures |
+| NUCLEO-F401RE usage guide | [Download PDF](Documentation/ipmc_fru_stm32f401_eval_usage_guide.pdf) | [Markdown](Documentation/ipmc_fru_stm32f401_eval_usage_guide.md) | Wiring pictures, FRU command line with screenshots, firmware update, debugging and support captures |
 | Software specification | [Download PDF](Documentation/ipmc_software_spec.pdf) | [Markdown](Documentation/ipmc_software_spec.md) | Architecture, crate responsibilities, commands, interfaces, bootloader, builds and serial firmware reload |
 | Test coverage | [Download PDF](Documentation/ipmc_test_coverage.pdf) | [Markdown](Documentation/ipmc_test_coverage.md) | Recorded Rust/Python test results, replay results, hardware evidence and verification limits |
 
@@ -530,7 +530,7 @@ at the top of `crates/ipmc-emu/src/lib.rs` describes the options and the report.
 
 The Aardvark is a USB to I2C adapter that emulates a Chassis Manager on the bench. An external
 Chassis Manager (ChMC) can be connected to IPMB-A and IPMB-B in its place; see section 2.6 of the
-[NUCLEO-F401RE usage guide](Documentation/stm32f401_usage_guide.md).
+[NUCLEO-F401RE usage guide](Documentation/ipmc_fru_stm32f401_eval_usage_guide.md).
 
 Connect Aardvark SCL to **PB8/D15**, SDA to **PB9/D14**, and common ground.
 Keep Aardvark target power off. Use suitable I2C pull-ups. One Aardvark tests one bus;

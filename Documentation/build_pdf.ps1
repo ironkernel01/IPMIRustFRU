@@ -6,6 +6,9 @@
 # render.html is assembled next to the .md so the drawing paths (..\Documentation\diagrams\out\png) resolve,
 # and is deleted after the print. Mermaid 10.9.1 shows the label break &#10; as a space, so it
 # becomes <br/> inside mermaid fences only; the .md keeps &#10;.
+# Chrome stores pictures without loss, so pdf\shrink_pdf.py then makes the file smaller: photographs become
+# JPEG at 220 dpi, screenshots and line drawings stay lossless, the document structure is packed.
+# It needs PyMuPDF in Documentation\diagrams\.venv; without it the PDF is complete but larger.
 param([string]$Name = 'ipmc_software_spec', [string]$DocumentPath)
 $ErrorActionPreference = 'Stop'
 
@@ -48,6 +51,13 @@ $ErrorActionPreference = 'Stop'
 for ($i = 0; $i -lt 60 -and -not (Test-Path $printPdf); $i++) { Start-Sleep -Milliseconds 500 }
 Remove-Item $render
 if (-not (Test-Path $printPdf)) { throw "Chrome did not write $printPdf" }
+$python = Join-Path $dir 'diagrams\.venv\Scripts\python.exe'
+if (Test-Path $python) {
+    & $python -I (Join-Path $dir 'pdf\shrink_pdf.py') $printPdf
+    if ($LASTEXITCODE -ne 0) { Remove-Item $printPdf; throw 'shrink_pdf.py failed; the existing PDF is unchanged' }
+} else {
+    Write-Warning "PDF not shrunk: no $python (python -m venv Documentation\diagrams\.venv, then pip install pymupdf)"
+}
 try {
     Move-Item -LiteralPath $printPdf -Destination $pdf -Force
 } catch {

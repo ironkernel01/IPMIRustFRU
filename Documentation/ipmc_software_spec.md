@@ -1686,7 +1686,7 @@ texts below are the output of `HELP` on a live Tier-3 board. `FRU SET` and `FRU 
 The Tier-2 and Tier-3 functions are IPMI commands, not separate console commands. The console reaches any of them
 with `DEBUG IPMI [NETFN] [CMD] {DATA...}`, for example `DEBUG IPMI 0A 40` for Get SEL Info on a Tier-3 build. The
 bootloader has its own short command table (section 15). A walk-through with terminal pictures is in the
-[usage guide](stm32f401_usage_guide.md).
+[usage guide](ipmc_fru_stm32f401_eval_usage_guide.md).
 
 `FRU FIELDS` lists the thirteen fields with the longest value of each and the value now stored, one
 line each (`BOARD_SERIAL     max 24  IK-T1-000001`); `FRU GET [FIELD]` prints one. `FRU SET [FIELD]
@@ -3642,7 +3642,7 @@ jumper went on while the Tier-2 checks were running; every other row ran with it
   only: the Tier field reads 1, and no event function exists. With those two rules left out, the four remaining
   failures are the checks that expect 04h/00h, 01h, 28h and 29h to answer C1h, which a Tier-3 module must implement.
 - Every command of the "All implemented commands by Tier" table that the IPMC receives was sent over IPMB-A and
-  answered as specified, the broadcast form of Get Device ID as part of the requirement checks. The [usage guide](stm32f401_usage_guide.md) lists the request and answer bytes.
+  answered as specified, the broadcast form of Get Device ID as part of the requirement checks. The [usage guide](ipmc_fru_stm32f401_eval_usage_guide.md) lists the request and answer bytes.
 - The console update from the Tier-1 to the Tier-3 runtime took 45.4 s and kept the FRU store. The ST-LINK drive copy
   programmed the board image and returned the FRU store to the built defaults.
 - Not exercised on hardware: IPMB-B traffic and failover, the application port, and NVMRO asserted. Host and emulator

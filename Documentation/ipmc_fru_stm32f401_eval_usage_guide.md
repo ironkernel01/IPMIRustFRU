@@ -17,6 +17,8 @@
   .markdown-body h2 { break-after: avoid; } .markdown-body h3 { break-after: avoid; }
   .markdown-body pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
   .markdown-body img[src*="/cli_"] { max-width: 84%; } .markdown-body img[src*="/wiring_"] { max-width: 70%; }
+  .markdown-body img[src*="onepager/system"] { max-width: 55%; }
+  .markdown-body img[src*="onepager/wiring"] { max-width: 70%; }
   .markdown-body img[src*="/jumper_"] { max-width: 72%; } .markdown-body img[src*="/aardvark"], .markdown-body img[src*="/chassis_manager_"] { max-width: 88%; }
   .note { border-left: 6px solid #1381ee; background: #e8f2fd; padding: 9px 14px; margin: 10px 0 14px 0; break-inside: avoid; }
   .warn { border-left: 6px solid #e8590c; background: #fff4e6; padding: 9px 14px; margin: 10px 0 14px 0; break-inside: avoid; }
@@ -27,7 +29,7 @@
 <table style="width:100%; border:none; margin:0; padding:0;">
 <tr>
 <td style="text-align:left; border:none; padding:0; width:50%;"><img src="pdf/ironkernel_logo.png" alt="IronKernel Embedded" style="width:231px; margin:0;"></td>
-<td style="text-align:right; border:none; padding:0; width:50%; vertical-align:bottom;"><strong>NUCLEO-F401RE Usage Guide</strong><br>Revision 12-15-2026</td>
+<td style="text-align:right; border:none; padding:0; width:50%; vertical-align:bottom;"><strong>NUCLEO-F401RE Usage Guide</strong><br>Revision 12-16-2026</td>
 </tr>
 </table>
 
@@ -90,6 +92,10 @@ runtime when they match. A runtime that fails the check, a jumper on the BOOTLOA
 the running firmware keeps the board in the bootloader, where a UART update takes a new runtime. No bootloader
 command and no runtime code erases or programs sectors 0-1.
 
+![The board, the PC and the Chassis Manager](images/onepager/system.png)
+
+<div class="cap">Figure 1. What connects to the board. Board picture: STMicroelectronics, UM1724.</div>
+
 The bench setup:
 
 | Item | Connection | Used for |
@@ -117,7 +123,7 @@ CN9, so male jumper-wire ends fit.
 
 ![NUCLEO-F401RE connection map](images/usage_guide/board_map.png)
 
-<div class="cap">Figure 1. Every bench connection. IronKernel drawing; positions follow ST UM1724.</div>
+<div class="cap">Figure 2. Every bench connection. Board picture: STMicroelectronics, UM1724.</div>
 
 | Bus | Signal | Board pin | MCU pin | Adapter pin (10-pin Aardvark header) |
 |---|---|---|---|---|
@@ -133,13 +139,13 @@ section 9 and see them pass. Move to dual IPMI-A and IPMI-B connections once the
 validated. The default build needs no change for either setup: a request is answered on the bus it arrives on, so
 one bus alone works.</div>
 
-![Step 1, IPMI-A only](images/usage_guide/wiring_ipmi_a.png)
+![Step 1, IPMI-A only](images/onepager/wiring.png)
 
-<div class="cap">Figure 2. Step 1: IPMI-A only, with the power jumper.</div>
+<div class="cap">Figure 3. Step 1: IPMI-A only, with the power jumper.</div>
 
 ![Step 2, IPMI-A and IPMI-B](images/usage_guide/wiring_ipmi_ab.png)
 
-<div class="cap">Figure 3. Step 2, after IPMI-A is validated: the second adapter on IPMI-B.</div>
+<div class="cap">Figure 4. Step 2, after IPMI-A is validated: the second adapter on IPMI-B.</div>
 
 ### 2.2 The power jumper: D4 to D6
 
@@ -149,7 +155,7 @@ bench wiring.
 
 ![Jumper from D4 to D6](images/usage_guide/jumper_d4_d6.png)
 
-<div class="cap">Figure 4. The jumper joins CN9 pin 5 and CN9 pin 7 and passes over CN9 pin 6.</div>
+<div class="cap">Figure 5. The jumper joins CN9 pin 5 and CN9 pin 7 and passes over CN9 pin 6.</div>
 
 <div class="warn"><strong>Do not connect D4 or D6 to GND.</strong> D4 is an output. D6 held low while power is on is a
 payload power fault. Without the jumper D6 always reads "power good": the FRU then stays in state M6 after
@@ -250,7 +256,7 @@ things takes that role.
 
 ![The two Chassis Manager choices](images/usage_guide/chassis_manager_options.png)
 
-<div class="cap">Figure 5. Choice 1 emulates the Chassis Manager. Choice 2 connects a real one to IPMI-A and IPMI-B.</div>
+<div class="cap">Figure 6. Choice 1 emulates the Chassis Manager. Choice 2 connects a real one to IPMI-A and IPMI-B.</div>
 
 | | Choice 1: Aardvark | Choice 2: external Chassis Manager |
 |---|---|---|
@@ -265,7 +271,7 @@ things takes that role.
 
 ![Total Phase Aardvark](images/usage_guide/aardvark.png)
 
-<div class="cap">Figure 6. The Aardvark and its 10-pin connector. IronKernel drawing; photographs are on the maker's
+<div class="cap">Figure 7. The Aardvark and its 10-pin connector. IronKernel drawing; photographs are on the maker's
 product page.</div>
 
 The Aardvark I2C/SPI Host Adapter is a small USB box made by Total Phase. One end goes to a USB port of the PC, the
@@ -496,7 +502,7 @@ A start with a valid runtime and no request prints, on the console only:
 
 ![Boot text and banner on the live board](images/usage_guide/cli_boot.png)
 
-<div class="cap">Figure 7. A restart on the live board: bootloader text, then the runtime banner.</div>
+<div class="cap">Figure 8. A restart on the live board: bootloader text, then the runtime banner.</div>
 
 The `Send WAKEUP` line and the digits also go out on APP_UART. Each line means:
 
@@ -528,7 +534,7 @@ second.
 
 ### 5.3 The runtime banner
 
-The runtime prints the FRU log state, the banner and the prompt. Figure 7 shows both for the default Tier-3 bench build.
+The runtime prints the FRU log state, the banner and the prompt. Figure 8 shows both for the default Tier-3 bench build.
 
 | Line | Meaning |
 |---|---|
@@ -579,7 +585,7 @@ terminal, is
 
 ![HELP on the live board](images/usage_guide/cli_help.png)
 
-<div class="cap">Figure 8. <code>HELP</code> lists the eight groups.</div>
+<div class="cap">Figure 9. <code>HELP</code> lists the eight groups.</div>
 
 ### 6.2 The command tree
 
@@ -646,13 +652,13 @@ messages (Tier-2 and Tier-3). Every command:
 
 ![Sensors on the live board](images/usage_guide/cli_sensors.png)
 
-<div class="cap">Figure 9. <code>SENSORS SHOW</code>: the rails are simulated, VDDA and the die temperature are measured.</div>
+<div class="cap">Figure 10. <code>SENSORS SHOW</code>: the rails are simulated, VDDA and the die temperature are measured.</div>
 
 Payload power with the D4 to D6 jumper fitted:
 
 ![Power commands](images/usage_guide/cli_power.png)
 
-<div class="cap">Figure 10. <code>POWER OFF</code>, then <code>POWER ON</code>.</div>
+<div class="cap">Figure 11. <code>POWER OFF</code>, then <code>POWER ON</code>.</div>
 
 A simulated supply fault, and its recovery:
 
@@ -700,7 +706,7 @@ back. Type each command at the `CLI> ` prompt and press Enter.
 
 ![FRU SHOW on the live board](images/usage_guide/cli_fru_show.png)
 
-<div class="cap">Figure 11. <code>FRU SHOW</code>: the decoded FRU image. Every checksum reads OK.</div>
+<div class="cap">Figure 12. <code>FRU SHOW</code>: the decoded FRU image. Every checksum reads OK.</div>
 
 **Expected:** `checksum OK` on the common header, the board area and the product area, and both checksums OK on
 the MultiRecord entry. The MultiRecord entry holds the manufacturing date.
@@ -709,7 +715,7 @@ the MultiRecord entry. The MultiRecord entry holds the manufacturing date.
 
 ![FRU FIELDS on the live board](images/usage_guide/cli_fru_fields.png)
 
-<div class="cap">Figure 12. <code>FRU FIELDS</code>: field name, longest value, present value.</div>
+<div class="cap">Figure 13. <code>FRU FIELDS</code>: field name, longest value, present value.</div>
 
 | Field | Longest value | Holds |
 |---|---|---|
@@ -726,7 +732,7 @@ the MultiRecord entry. The MultiRecord entry holds the manufacturing date.
 
 ![FRU SET on the live board](images/usage_guide/cli_fru_set.png)
 
-<div class="cap">Figure 13. Write, read back, a refused value, and the state of the flash log.</div>
+<div class="cap">Figure 14. Write, read back, a refused value, and the state of the flash log.</div>
 
 | Step | Type | Expected |
 |---|---|---|
@@ -1279,7 +1285,7 @@ other UART stops and stays silent. The console wins when both complete in the sa
 
 ![A bootloader session on the live board](images/usage_guide/cli_bootloader.png)
 
-<div class="cap">Figure 14. The bootloader session: <code>WAKEUP</code>, <code>INFO</code>, <code>VERIFY</code>.</div>
+<div class="cap">Figure 15. The bootloader session: <code>WAKEUP</code>, <code>INFO</code>, <code>VERIFY</code>.</div>
 
     WAKEUP
     OK
@@ -1380,7 +1386,7 @@ a text file that IronKernel can replay and open in Wireshark.
 
 ![DEBUG HELP on the live board](images/usage_guide/cli_debug_help.png)
 
-<div class="cap">Figure 15. <code>DEBUG HELP</code> on the live board.</div>
+<div class="cap">Figure 16. <code>DEBUG HELP</code> on the live board.</div>
 
 | Command | Use it to | Changes the board? |
 |---|---|---|
@@ -1470,7 +1476,7 @@ DEBUG STATUS
 
 ![A capture printed on the live board](images/usage_guide/cli_debug_dump.png)
 
-<div class="cap">Figure 16. <code>DEBUG DUMP TRACE</code> on the live board.</div>
+<div class="cap">Figure 17. <code>DEBUG DUMP TRACE</code> on the live board.</div>
 
 The log holds 8191 bytes, about 240 records of normal traffic. When it is full the oldest records are dropped,
 and the header line says how many (`overwritten`). For a problem that takes longer to appear, leave
@@ -1700,8 +1706,8 @@ waits for the pin to be driven), and real payload rails (simulated).
 | Total Phase, [Aardvark I2C/SPI Host Adapter User Manual](https://www.totalphase.com/support/articles/200468316-Aardvark-I2C-SPI-Host-Adapter-User-Manual/) | the adapter's pins, levels, pull-ups and driver |
 | `tools/capture/README.md` | the capture conversion tool |
 
-The board drawings in section 2 are IronKernel drawings. Their connector positions and signal names follow
-UM1724 Rev 17, Figure 3 and Figure 17.
+The board picture in sections 1 and 2 is from STMicroelectronics, UM1724 Rev 17, page 1, and shows the MB1136 board;
+IronKernel added the wires and labels. The signal names follow the pin tables of UM1724.
 
 ### Contact IronKernel
 
