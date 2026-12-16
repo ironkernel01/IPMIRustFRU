@@ -74,6 +74,7 @@ try {
             source_dirty = $dirty
             rustc = "$compiler".Trim()
             configuration_sha256 = (Get-FileHash -LiteralPath (Join-Path $repo 'crates\ipmc-defs\src\defs.rs') -Algorithm SHA256).Hash.ToLowerInvariant()
+            app_configuration_sha256 = (Get-FileHash -LiteralPath (Join-Path $repo 'crates\ipmc-app\src\appdefs.rs') -Algorithm SHA256).Hash.ToLowerInvariant()
             tier23_override = 0
             evaluation = $false
             field = $false

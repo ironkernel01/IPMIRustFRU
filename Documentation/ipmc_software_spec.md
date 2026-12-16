@@ -267,7 +267,7 @@ captured live Chassis Manager disagree, the code follows the specification.
 | Bus-free wait | at least 60 ms (T2) | `IPMB_BUS_FREE_TIMEOUT_MS 60`; ends at the write budget |
 | One IPMB frame | at most 20 ms (T1) | `ipmb_common.rs` `T1_FRAME_NS` |
 | IPMB clock | 100 kHz maximum; 400 kHz maximum in FAST-MODE (Tier-3) | half bit 5000 ns; measured SCL period 12.0 us (83 kHz). FAST-MODE: bit-bang 6795 ns (about 147 kHz), hardware master 2981 ns (about 335 kHz) |
-| Runtime image check | 164 ms for the 133,120-byte Tier-1 image at 84 MHz (11-13-2026) | `header::check` SHA-256, once per reset; `Image check:` line of the bootloader trace; about 1.2 us per byte |
+| Runtime image check | 165 ms for the 133,344-byte Tier-1 image at 84 MHz (12-15-2026) | `header::check` SHA-256, once per reset; `Image check:` line of the bootloader trace; about 1.2 us per byte |
 | Flash sector erase | typical 250 ms, at most 500 ms (16 KB sector, x32 programming), core stalled; 198 ms measured on the bench | DS10086 Table 45; IPMB slaves off the bus meanwhile; one erase per 60 saves, and only when the bus is quiet |
 
 ### Compliance requirements
@@ -3542,14 +3542,14 @@ name check, and lints the evaluation code with `IPMC_EVAL=1` in the firmware cli
 
 Source: `Documentation/diagrams/src/ipmc-software.js`, sheet 4.
 
-### 13.1 Host and tool tests (11-13-2026)
+### 13.1 Host and tool tests (12-15-2026)
 
 `Documentation/ipmc_test_coverage.md` lists every test case with its result; this section names what each
 crate covers.
 
 The current run uses rustc 1.99.1 (58cf8f9c3, 2026-10-13), the GNU Windows host and
-the repository lockfiles. Tier-1 has **800 Rust cases, all passed**; the extension
-build has **853 Rust cases, all passed**. The executed Python tool tests report **220 passed and 0 failed**. Both capture replay baselines pass.
+the repository lockfiles. Tier-1 has **803 Rust cases, all passed**; the extension
+build has **856 Rust cases, all passed**. The executed Python tool tests report **221 passed and 0 failed**. Both capture replay baselines pass.
 Hardware and serial-reload results are separate from these host results.
 
 | Crate | Covers |
@@ -3586,8 +3586,7 @@ and SDR contents are this IPMC's own.
 
 ### 13.3 Executed requirement checks and Chassis Manager tests
 
-Tier-1 validation, 11-13-2026. The physical requirement checks and the board report give the same counts on
-12-15-2026 (section 13.4).
+Tier-1 validation, 12-15-2026, with the Tier-1 demo images of `demos/nucleo-f401re/images/`.
 
 | Executed tests | PASS | FAIL |
 |---|---:|---:|
@@ -3652,7 +3651,7 @@ jumper went on while the Tier-2 checks were running; every other row ran with it
 ### 13.5 Serial reload and persistence acceptance
 
 The public Tier-1 image was programmed through ST-LINK, exercised over IPMB-A,
-then reloaded through the console CLI in 38.1 seconds. The bootloader verified the
+then reloaded through the console CLI in 42.3 seconds. The bootloader verified the
 application SHA-256 and returned `OK RUN`. Subsequent boot confirmed Tier-1 identity,
 self-test `55h 00h` and the expected image length/digest. Decoded FRU Board/Product
 fields remained unchanged across reload. The physical board report was then rerun,
@@ -3757,7 +3756,7 @@ session on one of the two UARTs (PLAN decisions 31 and 33 to 37). Every decision
 `ipmc-boot` crate (`crates/ipmc-boot`, `no_std`, `forbid(unsafe_code)`); the binary `ipmc-boot`
 (`crates/ipmc-nucleo-f401re/src/boot/`) is the glue that reads the pins, moves bytes between the UART
 rings and the session, programs the flash and performs the jump. The current bootloader
-BIN is 23,360 bytes (`.text` 23,320 B and `.data` 40 B), measured 11-13-2026,
+BIN is 23,584 bytes (`.text` 23,516 B and `.data` 40 B), measured 12-15-2026,
 of the 32,768 bytes of sectors 0 and 1;
 `local_only/Documentation/ipmc_boot_plan.md` is the design of record and gives the open questions and their
 answers. Section 16 covers the image header, the digest and the update procedure.
@@ -4242,18 +4241,18 @@ sequenceDiagram
 
 ### 16.7 Measured numbers
 
-Current Tier-1 console reload, 11-13-2026, NUCLEO-F401RE, COM4 at 115200 baud:
+Current Tier-1 console reload, 12-15-2026, NUCLEO-F401RE, COM4 at 115200 baud:
 
 | Quantity | Current measured value |
 |---|---|
-| Application image / combined board image | 133,120 / 182,272 bytes |
-| Bootloader BIN | 23,360 bytes |
-| Host CLI update duration | 38.1 s, exit 0 |
-| Bootloader end-of-load response | `OK END 4157 records 133000 bytes, image valid` |
-| Verification | `OK VERIFY valid SHA-256 182777d6d3055c3c37b6fa7b1bbd510cee6f933709bd36c8b4069a4f66347503 164 ms` |
+| Application image / combined board image | 133,344 / 182,496 bytes |
+| Bootloader BIN | 23,584 bytes |
+| Host CLI update duration | 42.3 s, exit 0 |
+| Bootloader end-of-load response | `OK END 4164 records 133248 bytes, image valid` |
+| Verification | `OK VERIFY valid SHA-256 08ea9459422f608653127015110af4a4ee28540bc662f6baf2c62444310b3efb 165 ms` |
 | Restart | `OK RUN`; subsequent boot confirms Tier-1 FRU identity and self-test `55h 00h` |
-| Runtime sections | text 132,804 bytes; data 184 bytes; BSS 23,164 bytes |
-| Bootloader sections | text 23,320 bytes; data 40 bytes; BSS 6,176 bytes |
+| Runtime sections | text 133,052 bytes; data 184 bytes; BSS 23,164 bytes |
+| Bootloader sections | text 23,516 bytes; data 40 bytes; BSS 6,176 bytes |
 
 The full application file includes its header and padding; the loader's programmed-byte
 count excludes records skipped or interpreted as addressing/termination metadata.

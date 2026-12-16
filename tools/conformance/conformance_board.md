@@ -1,6 +1,6 @@
 # Executed Tier-1 conformance checks
 
-Validation date: 11-13-2026.
+Validation date: 12-15-2026.
 
 NUCLEO-F401RE with one Aardvark connected to IPMB-A.
 

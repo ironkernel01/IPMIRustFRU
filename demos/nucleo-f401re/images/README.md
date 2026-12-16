@@ -7,14 +7,14 @@ validation uses one Aardvark on IPMB-A. The recorded physical results are for IP
 
 | File | Purpose |
 |---|---|
-| `ipmc-board-tier1.bin` | Initial ST-LINK drive installation: bootloader and application, 182,272 bytes |
+| `ipmc-board-tier1.bin` | Initial ST-LINK drive installation: bootloader and application, 182,496 bytes |
 | `ipmc-nucleo-f401re-tier1.hex` | Application reload through the serial bootloader |
 | `SHA256SUMS.txt` | SHA-256 digests of the loadable files |
 | `manifest.json` | Build source, compiler, configuration digest and image hashes |
 
-The application is 133,120 bytes; the bootloader BIN is 23,360 bytes. Header and
+The application is 133,344 bytes; the bootloader BIN is 23,584 bytes. Header and
 SHA-256 checks pass. Serial reload through the console CLI on COM4 passed in
-38.1 seconds with matching digest and `OK RUN`. The ordinary APP update preserves
+42.3 seconds with matching digest and `OK RUN`. The ordinary APP update preserves
 the bootloader and stored FRU data. The [root README](../../../README.md) and
 [demo brief](../../../Documentation/ipmc_product_brief.pdf) describe first load and subsequent reload.
 

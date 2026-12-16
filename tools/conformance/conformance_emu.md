@@ -1,6 +1,6 @@
 # Executed Tier-1 conformance checks
 
-Validation date: 11-13-2026.
+Validation date: 12-15-2026.
 
 Strict Tier-1 emulator: both simulated buses, alternate responses, strict IPMB-B power-up.
 

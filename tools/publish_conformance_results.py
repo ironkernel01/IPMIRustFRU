@@ -31,7 +31,7 @@ def main():
         setup = ("Strict Tier-1 emulator: both simulated buses, alternate responses, strict IPMB-B power-up."
                  if transport == "emu" else
                  "NUCLEO-F401RE with one Aardvark connected to IPMB-A.")
-        output = ["# Executed Tier-1 conformance checks", "", "Validation date: 11-13-2026.",
+        output = ["# Executed Tier-1 conformance checks", "", "Validation date: 12-15-2026.",
                   "", setup, "", "This customer report lists executed PASS/FAIL checks.", "",
                   "| ID | Rule/table/section | Page | Result | Detail |",
                   "|---|---|---|---|---|", *rows, "",
