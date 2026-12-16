@@ -1,0 +1,4 @@
+# The demo images are stored byte for byte: SHA256SUMS.txt and manifest.json state their digests.
+demos/nucleo-f401re/images/*.hex -text
+demos/nucleo-f401re/images/*.bin -text
+demos/nucleo-f401re/images/SHA256SUMS.txt text eol=lf
