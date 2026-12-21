@@ -210,6 +210,8 @@ fn main() -> ! {
             boot_request: BootRequestWords,
             #[cfg(ipmc_eval)]
             eval_expired: eval::expired,
+            #[cfg(ipmc_eval)]
+            eval_elapsed_s: eval::elapsed_s,
         },
         home,
     )

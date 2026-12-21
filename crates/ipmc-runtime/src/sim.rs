@@ -443,10 +443,22 @@ pub fn clock_summary() -> ClockSummary {
     }
 }
 
-/// image_header -- a runtime header as the patched image carries it: v0.1.0, 143456 bytes and the
-/// digest that starts bd7855a1c66ee421.
+/// IMAGE_FLAGS -- the build flags of the simulated image, as the firmware's header carries them:
+/// bit 0 with the Tier-2/3 extension built in, bit 1 in the evaluation build.
+pub const IMAGE_FLAGS: u32 = (if ipmc_defs::TIER23_BUILT {
+    header::FLAG_TIER23
+} else {
+    0
+}) | (if cfg!(ipmc_eval) {
+    header::FLAG_EVAL
+} else {
+    0
+});
+
+/// image_header -- a runtime header as the patched image carries it: v0.1.0, 143456 bytes, the
+/// build flags of `IMAGE_FLAGS` and the digest that starts bd7855a1c66ee421.
 pub fn image_header() -> [u8; HEADER_LEN] {
-    let mut raw = header::placeholder(header::version_bytes("0.1.0"), 0);
+    let mut raw = header::placeholder(header::version_bytes("0.1.0"), IMAGE_FLAGS);
     raw[8..12].copy_from_slice(&143_456u32.to_le_bytes());
     raw[0x20..0x28].copy_from_slice(&[0xBD, 0x78, 0x55, 0xA1, 0xC6, 0x6E, 0xE4, 0x21]);
     raw
@@ -522,6 +534,8 @@ pub fn parts(flash: RamFlash) -> (BoardParts<Sim>, SystemParts<Sim>, Handles) {
         boot_request: [0; 4],
         #[cfg(ipmc_eval)]
         eval_expired: || false,
+        #[cfg(ipmc_eval)]
+        eval_elapsed_s: || 0,
     };
     (board, system, handles)
 }

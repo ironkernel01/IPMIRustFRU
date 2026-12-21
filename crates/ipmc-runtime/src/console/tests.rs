@@ -196,19 +196,92 @@ BOOTLOADER pin: 0\n",
 }
 
 #[test]
-fn sys_version_prints_the_firmware_and_the_image() {
+fn sys_version_prints_the_firmware_the_image_the_tier_and_the_build() {
     let mut rig = rig();
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    // The Tier line and the flags byte follow the build: the extension sets bit 0, the
+    // evaluation build bit 1 (`sim::IMAGE_FLAGS`, as the firmware's header).
+    let extension = if ipmc_defs::TIER23_BUILT {
+        "Tier-2/3 extension built in"
+    } else {
+        "public build, Tier-2/3 extension not built in"
+    };
+    let flags = u32::from(ipmc_defs::TIER23_BUILT) | (u32::from(cfg!(ipmc_eval)) << 1);
+    assert_eq!(crate::sim::IMAGE_FLAGS, flags);
+    // Only the evaluation build prints the evaluation lines; the test board's timer reads 0.
+    #[cfg(ipmc_eval)]
+    let evaluation = std::format!(
+        "Evaluation:   yes, the IPMB stops after {0} minutes of run time\n\
+Eval timer:   0:00 used, {0}:00 left, IPMB running\n",
+        ipmc_defs::IPMC_EVAL_MINUTES
+    );
+    #[cfg(not(ipmc_eval))]
+    let evaluation = "";
+    let text = rig.run("SYS VERSION");
     assert_eq!(
-        rig.run("SYS VERSION"),
+        text,
         golden(
             "SYS VERSION",
             &std::format!(
                 "{} v0.1.0 (ipmc-core v{})\n\
-Image:        v0.1.0, 143456 bytes, SHA-256 bd7855a1c66ee421\n",
+Image:        v0.1.0, 143456 bytes, SHA-256 bd7855a1c66ee421\n\
+Tier:         {} ({extension})\n\
+Build:        {profile}, image flags {flags:02X}h\n{evaluation}",
                 ipmc_defs::IPMC_FW_NAME,
-                ipmc_core::CORE_VERSION
+                ipmc_core::CORE_VERSION,
+                ipmc_defs::IPMC_TIER,
             )
         )
+    );
+    // An image without a time limit prints nothing about the evaluation.
+    assert_eq!(text.contains("Eval"), cfg!(ipmc_eval));
+}
+
+/// eval_lines -- what `print_eval` prints for a period of `minutes`, line ends as LF.
+fn eval_lines(minutes: u32, elapsed_s: u32, stopped: bool) -> String {
+    let mut con = SimSerial::roomy();
+    print_eval(&mut con, minutes, elapsed_s, stopped);
+    con.take_text().replace("\r\n", "\n")
+}
+
+#[test]
+fn the_evaluation_lines_count_the_period_down_and_end_at_the_stop() {
+    const PERIOD: &str = "Evaluation:   yes, the IPMB stops after 30 minutes of run time\n";
+    let expect = |timer: &str| std::format!("{PERIOD}Eval timer:   {timer}\n");
+    assert_eq!(
+        eval_lines(30, 0, false),
+        expect("0:00 used, 30:00 left, IPMB running")
+    );
+    assert_eq!(
+        eval_lines(30, 12 * 60 + 47, false),
+        expect("12:47 used, 17:13 left, IPMB running")
+    );
+    assert_eq!(
+        eval_lines(30, 29 * 60 + 59, false),
+        expect("29:59 used, 0:01 left, IPMB running")
+    );
+    // The command can run in the pass that is about to stop the IPMB: the used time never
+    // passes the period.
+    assert_eq!(
+        eval_lines(30, 30 * 60 + 5, false),
+        expect("30:00 used, 0:00 left, IPMB running")
+    );
+    // After the stop the timer runs on (and wraps after 119 hours); the line stays at the period.
+    for elapsed_s in [30 * 60, 31 * 60 + 7, 3] {
+        assert_eq!(
+            eval_lines(30, elapsed_s, true),
+            expect("30:00 used, 0:00 left, IPMB stopped (power cycle to restart)")
+        );
+    }
+    // The longest period the timer allows keeps its minutes whole (no hours column).
+    assert_eq!(
+        eval_lines(7158, 60, false),
+        "Evaluation:   yes, the IPMB stops after 7158 minutes of run time\n\
+Eval timer:   1:00 used, 7157:00 left, IPMB running\n"
     );
 }
 

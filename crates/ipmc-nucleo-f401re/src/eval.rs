@@ -19,3 +19,8 @@ const LIMIT_TICKS: u32 = match ipmc_defs::IPMC_EVAL_MINUTES.checked_mul(MINUTE_T
 pub fn expired() -> bool {
     crate::drivers::eval_timer::elapsed_ticks() >= LIMIT_TICKS
 }
+
+/// elapsed_s -- the run time of the evaluation period so far, whole seconds (`SYS VERSION`).
+pub fn elapsed_s() -> u32 {
+    crate::drivers::eval_timer::elapsed_ticks() / TICK_HZ
+}

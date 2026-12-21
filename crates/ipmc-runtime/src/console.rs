@@ -84,6 +84,13 @@ pub struct Context<B: Board, L: LinkHome<B>> {
     pub(crate) dump: Option<DumpJob>,
     /// The application port: its line assembler, polled by `Console::service_app`.
     pub(crate) app: AppPort<B>,
+    /// The evaluation build's run time in seconds, from the board's timer (`SYS VERSION`); it
+    /// answers 0 until `Console::set_eval_clock` hands the board's function over.
+    #[cfg(ipmc_eval)]
+    pub(crate) eval_elapsed_s: fn() -> u32,
+    /// The evaluation period ended and the IPMB is stopped (`Console::stop_ipmb_for_eval`).
+    #[cfg(ipmc_eval)]
+    pub(crate) eval_stopped: bool,
 }
 
 /// Centihertz in one hertz.
@@ -470,6 +477,10 @@ impl<B: Board, L: LinkHome<B>> Console<B, L> {
                 ipmb,
                 dump: None,
                 app: AppPort::new(app, clock, straps, version),
+                #[cfg(ipmc_eval)]
+                eval_elapsed_s: || 0,
+                #[cfg(ipmc_eval)]
+                eval_stopped: false,
             },
             menu: Menu::new(
                 ipmc_defs::IPMC_CONSOLE_PROMPT,
@@ -504,6 +515,12 @@ impl<B: Board, L: LinkHome<B>> Console<B, L> {
     /// set_watchdog -- records the period the watchdog runs at (`SYS STATUS`, `DEBUG WATCHDOG`).
     pub fn set_watchdog(&mut self, period_ms: Option<u32>) {
         self.ctx.watchdog_ms = period_ms;
+    }
+
+    /// set_eval_clock -- hands over the board's evaluation run time in seconds (`SYS VERSION`).
+    #[cfg(ipmc_eval)]
+    pub fn set_eval_clock(&mut self, elapsed_s: fn() -> u32) {
+        self.ctx.eval_elapsed_s = elapsed_s;
     }
 
     /// start_events -- applies the events-at-boot setting (`StartInfo::events_at_boot`).
@@ -575,6 +592,7 @@ impl<B: Board, L: LinkHome<B>> Console<B, L> {
     #[cfg(ipmc_eval)]
     pub fn stop_ipmb_for_eval(&mut self) {
         self.ctx.ipmb.stop_for_eval();
+        self.ctx.eval_stopped = true;
     }
 
     /// banner -- prints the start-up banner (the first prompt follows from `prompt`).
@@ -846,6 +864,71 @@ fn print_version(con: &mut impl ConsoleText, start: &StartInfo) {
     out!(con, "\n");
 }
 
+/// print_build -- the `Tier:` and `Build:` lines of `SYS VERSION`: the Tier the IPMC reports
+/// (`ipmc_defs::IPMC_TIER`) with whether the Tier-2/3 extension is built in, then the build
+/// profile and the build flags byte of the image header in flash (bit 0 the extension, bit 1 the
+/// evaluation build; the bootloader prints the same byte at start-up).
+fn print_build(con: &mut impl ConsoleText, start: &StartInfo) {
+    out!(
+        con,
+        "Tier:         {} ({})\n",
+        ipmc_defs::IPMC_TIER,
+        if ipmc_defs::TIER23_BUILT {
+            "Tier-2/3 extension built in"
+        } else {
+            "public build, Tier-2/3 extension not built in"
+        }
+    );
+    out!(
+        con,
+        "Build:        {}, image flags {:02X}h\n",
+        if cfg!(debug_assertions) {
+            "debug"
+        } else {
+            "release"
+        },
+        header::decode(&start.image_header).flags & 0xFF
+    );
+}
+
+/// Seconds in one minute.
+#[cfg(any(test, ipmc_eval))]
+const MINUTE_S: u32 = 60;
+
+/// print_eval -- the `Evaluation:` and `Eval timer:` lines of `SYS VERSION` in the evaluation
+/// build (no other build prints them): the period of `minutes`, then the run time used and left
+/// as minutes:seconds and whether the IPMB runs. `elapsed_s` is the board timer's run time; the
+/// used time stops at the period, and a stopped IPMB reads the whole period used whatever the
+/// timer says (the timer runs on after the stop).
+#[cfg(any(test, ipmc_eval))]
+fn print_eval(con: &mut impl ConsoleText, minutes: u32, elapsed_s: u32, stopped: bool) {
+    let limit_s = minutes.saturating_mul(MINUTE_S);
+    let used_s = if stopped {
+        limit_s
+    } else {
+        elapsed_s.min(limit_s)
+    };
+    let left_s = limit_s - used_s;
+    out!(
+        con,
+        "Evaluation:   yes, the IPMB stops after {} minutes of run time\n",
+        minutes
+    );
+    out!(
+        con,
+        "Eval timer:   {}:{:02} used, {}:{:02} left, {}\n",
+        used_s / MINUTE_S,
+        used_s % MINUTE_S,
+        left_s / MINUTE_S,
+        left_s % MINUTE_S,
+        if stopped {
+            "IPMB stopped (power cycle to restart)"
+        } else {
+            "IPMB running"
+        }
+    );
+}
+
 /// ConsoleTextOut -- a console as the bootloader's `TextOut`, for `image_line`.
 struct ConsoleTextOut<'a, C: ConsoleText>(&'a mut C);
 
@@ -1012,8 +1095,18 @@ fn cmd_reset<B: Board, L: LinkHome<B>>(ctx: &mut Context<B, L>, _args: &Args<'_>
     Ok(())
 }
 
+/// cmd_version -- `SYS VERSION`: the two lines of the banner (firmware and image), the Tier and
+/// the build, and in the evaluation build the period and its timer.
 fn cmd_version<B: Board, L: LinkHome<B>>(ctx: &mut Context<B, L>, _args: &Args<'_>) -> CmdResult {
     print_version(&mut ctx.con, &ctx.start);
+    print_build(&mut ctx.con, &ctx.start);
+    #[cfg(ipmc_eval)]
+    print_eval(
+        &mut ctx.con,
+        ipmc_defs::IPMC_EVAL_MINUTES,
+        (ctx.eval_elapsed_s)(),
+        ctx.eval_stopped,
+    );
     Ok(())
 }
 

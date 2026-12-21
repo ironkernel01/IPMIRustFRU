@@ -87,6 +87,9 @@ pub struct SystemParts<P: Platform> {
     /// The evaluation period is over (the board owns the timer that measures it).
     #[cfg(ipmc_eval)]
     pub eval_expired: fn() -> bool,
+    /// The run time of the evaluation period so far, seconds (the same timer; `SYS VERSION`).
+    #[cfg(ipmc_eval)]
+    pub eval_elapsed_s: fn() -> u32,
 }
 
 /// Runtime -- a started IPMC: the console with the link and the sensor service, and the processor
@@ -142,6 +145,8 @@ pub fn start<P: Platform, L: LinkHome<P>>(
         boot_request,
         #[cfg(ipmc_eval)]
         eval_expired,
+        #[cfg(ipmc_eval)]
+        eval_elapsed_s,
     } = sys;
     // FRU flash log: loads the stored image (`None`: the built image stays in use) and erases the
     // store sector when it holds only damage and NVMRO is deasserted.
@@ -186,6 +191,8 @@ pub fn start<P: Platform, L: LinkHome<P>>(
         sensing: Sensing::new(analog, io, rail_wiring),
         ipmb: link,
     });
+    #[cfg(ipmc_eval)]
+    console.set_eval_clock(eval_elapsed_s);
     // Banner first: start_sensors may print the first power event line.
     console.banner();
     if let Some(error) = app_uart_fault {
