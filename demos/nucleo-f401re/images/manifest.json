@@ -1,52 +1,57 @@
 {
-  "board": "NUCLEO-F401RE",
-  "tier": 1,
-  "built_utc": "2026-12-15T23:44:21.6040960Z",
-  "source_revision": "9b6b94fb0e7eb3e36c4e5554434f373d4ca20c98",
-  "source_dirty": false,
-  "rustc": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
-  "configuration_sha256": "16da19f66eaf8112530742776c2a4a04d29ccb01f255c45670af451387a996e2",
-  "app_configuration_sha256": "9af58e68191aa51ce45ec1ebb642d195b56f66e727124b19cc7123ddb24d9b7b",
-  "tier23_override": 0,
-  "evaluation": false,
-  "field": false,
-  "board_tested": true,
-  "license": "../../../LICENSE.md",
-  "images": [
-    {
-      "file": "ipmc-board-tier1.bin",
-      "bytes": 182496,
-      "sha256": "9af278b794f5b7696da95ce7d426d26c3604445d3718fdd4d9fc5e32f10e1de0"
-    },
-    {
-      "file": "ipmc-nucleo-f401re-tier1.hex",
-      "bytes": 374834,
-      "sha256": "1ba8b0747fca299a39728d55b41cdc5c3d32c8525ec75fd9f1e436a01fadd9a3"
-    }
-  ],
-  "validation": {
-    "date": "2026-12-15",
-    "board": "NUCLEO-F401RE",
-    "physical_transport": "Aardvark IPMB-A",
-    "console": "COM4, 115200 8N1",
-    "board_checks": {
-      "pass": 160,
-      "fail": 0
-    },
-    "hardware_requirement_checks": {
-      "pass": 98,
-      "fail": 0
-    },
-    "strict_emulator_requirement_checks": {
-      "pass": 103,
-      "fail": 0
-    },
-    "cli_reload": {
-      "pass": true,
-      "duration_seconds": 42.3,
-      "verified_application_sha256": "08ea9459422f608653127015110af4a4ee28540bc662f6baf2c62444310b3efb"
-    },
-    "record": "../validation.md",
-    "results_scope": "Executed checks only"
-  }
+    "board":  "NUCLEO-F401RE",
+    "built_utc":  "2026-12-21T21:00:48.2380944Z",
+    "source_revision":  "2d80c1b3be25dad236225e48d27f6a61223428cb",
+    "source_dirty":  false,
+    "extension_source_revision":  "27b452aa857f34205df9cd3377de026d1df3c9b1",
+    "extension_source_dirty":  false,
+    "rustc":  "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+    "configuration_sha256":  "16da19f66eaf8112530742776c2a4a04d29ccb01f255c45670af451387a996e2",
+    "app_configuration_sha256":  "9af58e68191aa51ce45ec1ebb642d195b56f66e727124b19cc7123ddb24d9b7b",
+    "field":  false,
+    "license":  "../../../LICENSE.md",
+    "images":  [
+                   {
+                       "file":  "ipmc-board-tier1.bin",
+                       "bytes":  182784,
+                       "sha256":  "8e559726f8c3197664cc4dd20dfdaa9ed585644ce684b05b85db91c7d4d77f38",
+                       "tier":  1,
+                       "tier23_extension":  false,
+                       "evaluation":  false,
+                       "image_flags":  "00h",
+                       "board_tested":  false
+                   },
+                   {
+                       "file":  "ipmc-nucleo-f401re-tier1.hex",
+                       "bytes":  375583,
+                       "sha256":  "d1e624ff84c106a1bc90d5a03280f650b7b161a96b4a7bd7d1f6fcbe6e1d6a57",
+                       "tier":  1,
+                       "tier23_extension":  false,
+                       "evaluation":  false,
+                       "image_flags":  "00h",
+                       "board_tested":  false
+                   },
+                   {
+                       "file":  "ipmc-board-tier3-eval.bin",
+                       "bytes":  194912,
+                       "sha256":  "58598bf1dbfe12934a550033f312954bbcda19afe85936b0f71044143e8fafba",
+                       "tier":  3,
+                       "tier23_extension":  true,
+                       "evaluation":  true,
+                       "evaluation_minutes":  30,
+                       "image_flags":  "03h",
+                       "board_tested":  false
+                   },
+                   {
+                       "file":  "ipmc-nucleo-f401re-tier3-eval.hex",
+                       "bytes":  409738,
+                       "sha256":  "bc9535fba05ef0b40c35e6a3e1734e757b89ae8b4754ebb0bd20457db8e4813e",
+                       "tier":  3,
+                       "tier23_extension":  true,
+                       "evaluation":  true,
+                       "evaluation_minutes":  30,
+                       "image_flags":  "03h",
+                       "board_tested":  false
+                   }
+               ]
 }

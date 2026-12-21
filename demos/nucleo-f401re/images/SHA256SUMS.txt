@@ -1,2 +1,4 @@
-9af278b794f5b7696da95ce7d426d26c3604445d3718fdd4d9fc5e32f10e1de0  ipmc-board-tier1.bin
-1ba8b0747fca299a39728d55b41cdc5c3d32c8525ec75fd9f1e436a01fadd9a3  ipmc-nucleo-f401re-tier1.hex
+8e559726f8c3197664cc4dd20dfdaa9ed585644ce684b05b85db91c7d4d77f38  ipmc-board-tier1.bin
+d1e624ff84c106a1bc90d5a03280f650b7b161a96b4a7bd7d1f6fcbe6e1d6a57  ipmc-nucleo-f401re-tier1.hex
+58598bf1dbfe12934a550033f312954bbcda19afe85936b0f71044143e8fafba  ipmc-board-tier3-eval.bin
+bc9535fba05ef0b40c35e6a3e1734e757b89ae8b4754ebb0bd20457db8e4813e  ipmc-nucleo-f401re-tier3-eval.hex
