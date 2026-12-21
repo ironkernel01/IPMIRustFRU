@@ -8,4 +8,5 @@ The [NUCLEO-F401RE Tier-1 demo](nucleo-f401re/README.md) contains the board setu
 
 Evaluation and qualifying Open Products use the no-fee options in the
 [public license](../LICENSE.md). Other commercial Products need a paid agreement.
-The private Tier-2/3 extension and its images are not included in these public demos.
+The private Tier-2/3 extension source is not included in these public demos; a time-limited
+Tier-3 evaluation image is, as a binary (the IPMB stops after 30 minutes of run time).
